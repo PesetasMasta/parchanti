@@ -1,5 +1,5 @@
 {
-  "fetchedAt": "2026-11-21T07:33:51.516Z",
+  "fetchedAt": "2026-11-27T08:46:05.488Z",
   "performerId": 2590315,
   "performerUrl": "https://goout.net/en/kolekce-parchant/pzpmtpg/",
   "venueId": 4025,
@@ -597,6 +597,19 @@
       "cancelled": false,
       "ticketingState": "ACTIVE",
       "ticketUrl": "https://goout.net/en/rychle-sipy/szquiny/",
+      "venue": {
+        "name": "Studio Citadela",
+        "address": "Klimentská 16",
+        "city": "Praha 1"
+      }
+    },
+    {
+      "scheduleId": 9628947,
+      "gooutEventId": 3442417,
+      "start": "2026-12-05T16:00:00+01:00",
+      "cancelled": false,
+      "ticketingState": "ACTIVE",
+      "ticketUrl": "https://goout.net/en/tonikova-cesta/szwhgqy/",
       "venue": {
         "name": "Studio Citadela",
         "address": "Klimentská 16",
