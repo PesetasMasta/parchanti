@@ -1,6 +1,6 @@
 {
-  "updated": "2026-11-20",
-  "source": "Since 2026-11-20 this file is no longer the programme for productions with a page: src/lib/program.js schedule() takes their dates from GoOut whenever GoOut lists the production at all, and uses the entries here only for their notes (premiéra, repríza) on matching days. What follows is the history of the hand list, which still decides everything else. Client's revised Hrací plán, sent 2026-09-02, superseding the 2026-08-17 plan this file was first built from. Her rule is unchanged and holds for the whole file: everything is 20:00 unless the line says otherwise. Three entries moved on 2026-09-09 — Rychlé šípy from čt 15. 10. 20:00 to so 3. 10. 16:00 (she wrote that early start with four exclamation marks, so it is deliberate), and both surviving Toníkova cesta dates from 17:30 to 18:00, with 10. 11. gaining \"premiéra\". Weekdays for all three were verified against the 2026 calendar.",
+  "updated": "2026-11-27",
+  "source": "Since 2026-11-20 this file is no longer the programme for productions with a page: src/lib/program.js schedule() takes their dates from GoOut whenever GoOut lists the production at all, and uses the entries here only for their notes (premiéra, repríza) on matching days. What follows is the history of the hand list, which still decides everything else. Client's revised Hrací plán, sent 2026-09-02, superseding the 2026-08-17 plan this file was first built from. Her rule is unchanged and holds for the whole file: everything is 20:00 unless the line says otherwise. Three entries moved on 2026-09-09 — Rychlé šípy from čt 15. 10. 20:00 to so 3. 10. 16:00 (she wrote that early start with four exclamation marks, so it is deliberate), and both surviving Toníkova cesta dates from 17:30 to 18:00, with 10. 11. gaining \"premiéra\". Weekdays for all three were verified against the 2026 calendar. On 2026-11-27 Toníkova cesta st 9. 12. 18:00 became so 5. 12. 16:00: the company's published December dates have 5. 12. 16:00 and no 9. 12., and GoOut lists 5. 12. 16:00 too. Toníkova cesta has no page, so this entry, not GoOut, is what the site shows.",
   "note": "Two sources since 2026-11-20. A production with a page (a file in src/content/productions/) takes its dates from GoOut whenever GoOut lists it: she keeps GoOut current, and this file went unedited from 2026-09-11 while eight autumn dates moved and that evening's Červánky was missing from the site. For those productions an entry here only lends its `note` to the GoOut date on the same day; a date here that GoOut does not have is not shown. Everything else is still hand-kept here and nothing else: productions without a page (Toníkova cesta), and a production with a page that GoOut does not list yet - add its dates here and they show until GoOut has it. A production without a page can never arrive from GoOut, which is what keeps Audience (Pivařská odyssea) off the site, as she asked. For hand entries GoOut still supplies a ticket URL and whether a date is on sale (withTickets(), matched by date and title), and a `url` written here by hand wins. Refresh the feed with scripts/fetch-goout.mjs, which caches to data/goout.json and never overwrites a good cache with a bad fetch. Entry shape: {\"date\": \"2026-09-17\" — ISO, the machine-readable one, \"time\": \"20:00\", \"when\": \"čt 17. 9. 20:00\" — her own display string, kept verbatim, \"title\": \"Hra lásky a náhody\", \"slug\": optional production slug — present only for productions that have a page, \"note\": optional label such as \"premiéra\", \"url\": optional ticket link — omit entirely when tickets are not on sale, and GoOut fills it in when it has the date, \"state\": \"announced\" | \"on_sale\" | \"sold_out\"}. `when` duplicates `date` + `time` on purpose: she wrote it, so it stays, and check.mjs derives the same string from the ISO fields and fails the build if the two ever disagree. That is what catches a weekday drifting off its date.",
   "unconfirmed": "Open with the client as of 2026-09-09. (1) Toníkova cesta on čt 22. 10. 17:30 is in the 2026-08-17 plan but absent from the 2026-09-02 one. A cancelled date and a line forgotten while retyping look identical on paper, so it is kept here rather than deleted on a guess — but it must be answered before the site goes public, because advertising a performance that is not happening is the one error that sends people to a locked door. Removing it is a one-entry deletion. (2) Its 17:30 also now disagrees with the two surviving Toníkova cesta dates, which the new plan puts at 18:00; her 2026-08-18 confirmation that \"every Toníkova cesta is at 17:30\" is superseded for those two and untested for this one. (3) The title is now the full \"Ale ty červánky jsou stejně nejkrásnější\". Her 2026-08-18 confirmation of the short form \"Červánky\" is superseded: she sent the production's own material on 2026-09-11 under the full name, and the developer chose to carry it everywhere rather than keep a short form on the dates. Worth watching what it does to narrow layouts - it is by some way the longest title on the site.",
   "dates": [
@@ -103,18 +103,18 @@
       "state": "announced"
     },
     {
+      "date": "2026-12-05",
+      "time": "16:00",
+      "when": "so 5. 12. 16:00",
+      "title": "Toníkova cesta",
+      "state": "announced"
+    },
+    {
       "date": "2026-12-08",
       "time": "20:00",
       "when": "út 8. 12. 20:00",
       "title": "Hra lásky a náhody",
       "slug": "hra-lasky-a-nahody",
-      "state": "announced"
-    },
-    {
-      "date": "2026-12-09",
-      "time": "18:00",
-      "when": "st 9. 12. 18:00",
-      "title": "Toníkova cesta",
       "state": "announced"
     }
   ]
