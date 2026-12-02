@@ -1,5 +1,5 @@
 {
-  "fetchedAt": "2026-11-27T08:46:05.488Z",
+  "fetchedAt": "2026-12-02T21:53:00.399Z",
   "performerId": 2590315,
   "performerUrl": "https://goout.net/en/kolekce-parchant/pzpmtpg/",
   "venueId": 4025,
@@ -582,7 +582,7 @@
       "gooutEventId": 3427905,
       "start": "2026-12-01T20:00:00+01:00",
       "cancelled": false,
-      "ticketingState": "ACTIVE",
+      "ticketingState": "ENDED",
       "ticketUrl": "https://goout.net/en/ale-ty-cervanky-jsou-stejne-nejkrasnejsi/szwuiny/",
       "venue": {
         "name": "Studio Citadela",
