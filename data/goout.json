@@ -1,5 +1,5 @@
 {
-  "fetchedAt": "2026-12-02T21:53:00.399Z",
+  "fetchedAt": "2026-12-04T01:20:41.679Z",
   "performerId": 2590315,
   "performerUrl": "https://goout.net/en/kolekce-parchant/pzpmtpg/",
   "venueId": 4025,
@@ -595,7 +595,7 @@
       "gooutEventId": 3345388,
       "start": "2026-12-03T20:00:00+01:00",
       "cancelled": false,
-      "ticketingState": "ACTIVE",
+      "ticketingState": "ENDED",
       "ticketUrl": "https://goout.net/en/rychle-sipy/szquiny/",
       "venue": {
         "name": "Studio Citadela",
