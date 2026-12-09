@@ -1,5 +1,5 @@
 {
-  "fetchedAt": "2026-12-06T07:58:30.525Z",
+  "fetchedAt": "2026-12-09T11:51:08.003Z",
   "performerId": 2590315,
   "performerUrl": "https://goout.net/en/kolekce-parchant/pzpmtpg/",
   "venueId": 4025,
@@ -621,7 +621,7 @@
       "gooutEventId": 3242569,
       "start": "2026-12-08T20:00:00+01:00",
       "cancelled": false,
-      "ticketingState": "ACTIVE",
+      "ticketingState": "ENDED",
       "ticketUrl": "https://goout.net/en/hra-lasky-a-nahody/szuuiny/",
       "venue": {
         "name": "Studio Citadela",
