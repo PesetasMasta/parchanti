@@ -6,6 +6,7 @@ import ProductionTitle from '../components/ProductionTitle.astro';
 import program from '../../data/program.json';
 import { upcoming } from '../lib/program.js';
 import { siteDates } from '../lib/site-dates.js';
+import { posterForTitle } from '../lib/posters.js';
 import { standIn } from '../lib/stand-in.js';
 
 const productions = (await getCollection('productions'))
@@ -46,7 +47,10 @@ const deckCards = productions.map((production) => ({
   turns: Boolean(production.data.blurb),
 }));
 
-const otherCards = otherTitles.map((title) => ({ title, picture: standIn(title) }));
+const otherCards = otherTitles.map((title) => {
+  const poster = posterForTitle(title);
+  return { title, picture: poster ?? standIn(title), awaitingPoster: !poster };
+});
 
 const description = 'Kolekce Parchant je nezávislý divadelní soubor ze Studia Citadela v Praze. Rychlé šípy a záhada klubovny, Hra lásky a náhody.';
 ---
@@ -81,17 +85,16 @@ const description = 'Kolekce Parchant je nezávislý divadelní soubor ze Studia
   <section class="hero page" data-reel>
     <!-- One photograph for the whole reel, behind the slides rather than in
          one of them, so it stays still while the copy travels over it
-         (2026-11-20). It is the photographer's own colour shot, not one of the
-         desaturated panels that left the hero on 2026-09-11. -->
+         (2026-11-20). Since 2026-12-10 it is the company itself, one of the
+         group photographs from the portrait shoot, not a scene from one
+         production. 1600px is the largest copy we were sent. -->
     <div class="hero__photo">
       <img
-        src="/assets/photos/hero/img-4109.jpg"
-        srcset="/assets/photos/hra-lasky-a-nahody/img-4109.jpg 1600w, /assets/photos/hero/img-4109.jpg 2400w"
-        sizes="100vw"
-        width="2400"
-        height="1600"
+        src="/assets/photos/hero/soubor.jpg"
+        width="1600"
+        height="1294"
         fetchpriority="high"
-        alt="Scéna z inscenace Hra lásky a náhody: dvě postavy v brýlích rozpažují nad glóbem pod kančí kůží na zdi."
+        alt="Soubor Kolekce Parchant: osm lidí se na jevišti tiskne k sobě a šklebí se, jednu nese kamarád na rameni, dalšího drží ostatní v náručí."
       />
     </div>
 
@@ -268,7 +271,7 @@ const description = 'Kolekce Parchant je nezávislý divadelní soubor ze Studia
           {/* Title and nothing else, and no back to turn to: there is no
               blurb for either of these, and a blank reverse that says nothing
               is worse than a card that does not turn. */}
-          {otherCards.map(({ title, picture }) => (
+          {otherCards.map(({ title, picture, awaitingPoster }) => (
             <div class="deck__card">
               <div class="deck__flip">
                 <article class="production-card deck__face">
@@ -278,10 +281,10 @@ const description = 'Kolekce Parchant je nezávislý divadelní soubor ze Studia
                       width={picture.width}
                       height={picture.height}
                       alt={picture.alt}
-                      data-placeholder
+                      data-placeholder={awaitingPoster ? '' : undefined}
                       loading="lazy"
                     />
-                    <span class="production-card__bubble">Připravujeme</span>
+                    {awaitingPoster && <span class="production-card__bubble">Připravujeme</span>}
                   </div>
                   <h3 class="display production-card__title">{title}</h3>
                   <p class="production-card__note">Hrajeme. Stránka inscenace se připravuje.</p>
@@ -401,9 +404,10 @@ const description = 'Kolekce Parchant je nezávislý divadelní soubor ze Studia
     width: 100%;
     height: 100%;
     object-fit: cover;
-    /* The two figures' heads sit about a quarter of the way down the frame;
-       on a wide band this keeps them in it rather than cropping to the wall. */
-    object-position: center 35%;
+    /* All eight faces sit between a fifth and a half of the way down the
+       frame. On a wide band this keeps the tallest head in it and the lowest
+       face above the dark end of the fade. */
+    object-position: center 29%;
   }
 
   .hero__photo::after {

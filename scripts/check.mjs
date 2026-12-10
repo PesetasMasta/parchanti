@@ -582,7 +582,9 @@ onPage('/',
     if (hero.cta !== '/program/') return `CTA href was ${JSON.stringify(hero.cta)}`;
     if (hero.photos !== 1) return `expected one photograph in the hero, got ${hero.photos}`;
     if (hero.photoInSlide) return 'the hero photograph must sit behind the reel, not inside a slide that travels';
-    if (!hero.photoAlt.includes('Hra lásky a náhody')) return 'the hero photograph alt must name the production it is from';
+    // A group photograph since 2026-12-10: it shows the company, so naming a
+    // production in it would be a misattribution.
+    if (!hero.photoAlt.includes('Soubor Kolekce Parchant')) return 'the hero photograph alt must name the company';
     if (hero.bandHeight < 200) return `the hero band is ${hero.bandHeight}px tall — no slide is in flow`;
     return null;
   },
@@ -1206,6 +1208,23 @@ onPage('/soubor/',
     return null;
   },
 );
+
+// Every portrait, on the page of the person it was assigned to and nobody
+// else's. The names came from the developer against a numbered contact sheet
+// (2026-12-10); a face under the wrong name is the error to catch here.
+const people = JSON.parse(readFileSync(new URL('../src/content/people.json', import.meta.url), 'utf8'));
+for (const person of people) {
+  const expected = [person.portrait, ...(person.morePhotos ?? [])].filter(Boolean).map((photo) => photo.src);
+  onPage(`/soubor/${person.id}/`,
+    'shows this person\'s photos, main one first',
+    `JSON.stringify([...document.querySelectorAll('.person__photos img')].map((img) => img.getAttribute('src')))`,
+    (raw) => {
+      if (raw !== JSON.stringify(expected)) return `photos were ${raw}, expected ${JSON.stringify(expected)}`;
+      const foreign = expected.filter((src) => !src.startsWith(`/assets/portraits/${person.id}`));
+      return foreign.length ? `not named after ${person.id}: ${foreign.join(', ')}` : null;
+    },
+  );
+}
 
 onPage('/soubor/prokop-zach/',
   'person page cross-links to every production they are in',

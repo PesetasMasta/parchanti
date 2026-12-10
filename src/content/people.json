@@ -5,7 +5,27 @@
     "role": "umělecký šéf divadla, režisér, scénograf, herec",
     "group": "soubor",
     "order": 1,
-    "bio": "Herec, režisér a profík na trávení času s kamarády – ideálně na jevišti, ve zkušebně, nebo aspoň u piva. Vystudoval herectví na Pražské konzervatoři, ale místo čekání na telefon z Národního radši založil vlastní soubor Kolekce Parchant. Tam si dělá divadlo po svém – s vervou, vtipem a partou, co ví, že život je nejlepší s lidma, co s tebou budou balancovat na hraně všeho, no s těma co tě prostě baví."
+    "bio": "Herec, režisér a profík na trávení času s kamarády – ideálně na jevišti, ve zkušebně, nebo aspoň u piva. Vystudoval herectví na Pražské konzervatoři, ale místo čekání na telefon z Národního radši založil vlastní soubor Kolekce Parchant. Tam si dělá divadlo po svém – s vervou, vtipem a partou, co ví, že život je nejlepší s lidma, co s tebou budou balancovat na hraně všeho, no s těma co tě prostě baví.",
+    "portrait": {
+      "src": "/assets/portraits/prokop-zach.jpg",
+      "alt": "Prokop Zach v červeném světle, ruka u brady, zkoumavý pohled do objektivu.",
+      "width": 1000,
+      "height": 1250
+    },
+    "morePhotos": [
+      {
+        "src": "/assets/portraits/prokop-zach-2.jpg",
+        "alt": "Prokop Zach v červeném světle se šklebí a oběma rukama ukazuje rockerské gesto.",
+        "width": 1000,
+        "height": 1250
+      },
+      {
+        "src": "/assets/portraits/prokop-zach-3.jpg",
+        "alt": "Prokop Zach v červeném světle stojí bokem a ohlíží se přes rameno.",
+        "width": 1000,
+        "height": 1250
+      }
+    ]
   },
   {
     "id": "ondrej-stupka",
@@ -13,7 +33,27 @@
     "role": "šéf a manažer divadla, produkční, herec",
     "group": "soubor",
     "order": 2,
-    "bio": "Studuje na Pražské konzervatoři. Hrál ve filmu Vlny a v seriálu Limity."
+    "bio": "Studuje na Pražské konzervatoři. Hrál ve filmu Vlny a v seriálu Limity.",
+    "portrait": {
+      "src": "/assets/portraits/ondrej-stupka.jpg",
+      "alt": "Ondřej Stupka v zeleném světle, v džínové bundě, s pozvednutým obočím.",
+      "width": 1000,
+      "height": 1250
+    },
+    "morePhotos": [
+      {
+        "src": "/assets/portraits/ondrej-stupka-2.jpg",
+        "alt": "Ondřej Stupka v zeleném světle naklání hlavu a špulí rty.",
+        "width": 1000,
+        "height": 1250
+      },
+      {
+        "src": "/assets/portraits/ondrej-stupka-3.jpg",
+        "alt": "Ondřej Stupka v zeleném světle s vykulenýma očima a otevřenou pusou.",
+        "width": 1000,
+        "height": 1250
+      }
+    ]
   },
   {
     "id": "zuzana-matuskova",
@@ -21,7 +61,27 @@
     "role": "provozní šéfka, produkční, herečka",
     "group": "soubor",
     "order": 3,
-    "bio": "Malá (možná nejmenší), smějící se v nevhodných situacích a dělající nevhodné věci v nevhodných situacích. Také je jí pořád moc zima nebo moc horko, ale hlavně! Je to herečka tělem i duší, která si plní velké sny a miluje každého diváka. Vystudovala Pražskou konzervatoř a tak si hostuje v různých divadlech, moderuje v rapovým radiu a dabuje. A je samozřejmě hrdou členkou Kolekce Parchant! Zde má možnost tvořit nejen s výjimečnými herci, ale hlavně s úžasnými lidmi, které má ráda, s lidmi, jejichž úsměvy ji vždy zahřejí u srdce."
+    "bio": "Malá (možná nejmenší), smějící se v nevhodných situacích a dělající nevhodné věci v nevhodných situacích. Také je jí pořád moc zima nebo moc horko, ale hlavně! Je to herečka tělem i duší, která si plní velké sny a miluje každého diváka. Vystudovala Pražskou konzervatoř a tak si hostuje v různých divadlech, moderuje v rapovým radiu a dabuje. A je samozřejmě hrdou členkou Kolekce Parchant! Zde má možnost tvořit nejen s výjimečnými herci, ale hlavně s úžasnými lidmi, které má ráda, s lidmi, jejichž úsměvy ji vždy zahřejí u srdce.",
+    "portrait": {
+      "src": "/assets/portraits/zuzana-matuskova.jpg",
+      "alt": "Zuzana Matušková v růžovém světle se směje a drží si pramen vlasů.",
+      "width": 1000,
+      "height": 1250
+    },
+    "morePhotos": [
+      {
+        "src": "/assets/portraits/zuzana-matuskova-2.jpg",
+        "alt": "Zuzana Matušková v růžovém světle, ruce v bok, překvapený pohled do strany.",
+        "width": 1000,
+        "height": 1250
+      },
+      {
+        "src": "/assets/portraits/zuzana-matuskova-3.jpg",
+        "alt": "Zuzana Matušková v růžovém světle se směje s vyplazeným jazykem.",
+        "width": 1000,
+        "height": 1250
+      }
+    ]
   },
   {
     "id": "marek-cimbal",
@@ -29,7 +89,27 @@
     "role": "šéf techniky, osvětlovač, hudební skladatel, technik",
     "group": "soubor",
     "order": 4,
-    "bio": "Studuje skladbu na Pražské konzervatoři u Miloše Orsona Štědroně. Pro Kolekci Parchant napsal hudbu k oběma inscenacím."
+    "bio": "Studuje skladbu na Pražské konzervatoři u Miloše Orsona Štědroně. Pro Kolekci Parchant napsal hudbu k oběma inscenacím.",
+    "portrait": {
+      "src": "/assets/portraits/marek-cimbal.jpg",
+      "alt": "Marek Cimbál ve žlutozeleném světle, v pleteném svetru, se široce usmívá.",
+      "width": 1000,
+      "height": 1250
+    },
+    "morePhotos": [
+      {
+        "src": "/assets/portraits/marek-cimbal-2.jpg",
+        "alt": "Marek Cimbál ve žlutozeleném světle s vážným výrazem.",
+        "width": 1000,
+        "height": 1250
+      },
+      {
+        "src": "/assets/portraits/marek-cimbal-3.jpg",
+        "alt": "Marek Cimbál ve žlutozeleném světle stojí bokem a dívá se přes rameno.",
+        "width": 1000,
+        "height": 1250
+      }
+    ]
   },
   {
     "id": "simon-fikar",
@@ -37,7 +117,27 @@
     "role": "PR, herec",
     "group": "soubor",
     "order": 5,
-    "bio": "Studuje na Pražské konzervatoři. Za dabing Miguela v Cocu dostal cenu Kouzelný prsten."
+    "bio": "Studuje na Pražské konzervatoři. Za dabing Miguela v Cocu dostal cenu Kouzelný prsten.",
+    "portrait": {
+      "src": "/assets/portraits/simon-fikar.jpg",
+      "alt": "Šimon Fikar v modrém světle, v džínové bundě a bílém tričku, se usmívá.",
+      "width": 1000,
+      "height": 1250
+    },
+    "morePhotos": [
+      {
+        "src": "/assets/portraits/simon-fikar-2.jpg",
+        "alt": "Šimon Fikar v modrém světle zblízka, s vyděšeným výrazem.",
+        "width": 1000,
+        "height": 1250
+      },
+      {
+        "src": "/assets/portraits/simon-fikar-3.jpg",
+        "alt": "Šimon Fikar v modrém světle, ruce zkřížené na hrudi, se dívá do strany.",
+        "width": 1000,
+        "height": 1250
+      }
+    ]
   },
   {
     "id": "jiri-dlouhy",
@@ -45,7 +145,27 @@
     "role": "herec",
     "group": "soubor",
     "order": 6,
-    "bio": "Studuje na Pražské konzervatoři, hraje v Činoherním klubu a od roku 2023 v seriálu Ulice."
+    "bio": "Studuje na Pražské konzervatoři, hraje v Činoherním klubu a od roku 2023 v seriálu Ulice.",
+    "portrait": {
+      "src": "/assets/portraits/jiri-dlouhy.jpg",
+      "alt": "Jiří Dlouhý v hnědém triku před světlou zdí, klidný pohled do objektivu.",
+      "width": 1000,
+      "height": 1250
+    },
+    "morePhotos": [
+      {
+        "src": "/assets/portraits/jiri-dlouhy-2.jpg",
+        "alt": "Jiří Dlouhý si prsty roztahuje koutky do širokého úsměvu.",
+        "width": 1000,
+        "height": 1250
+      },
+      {
+        "src": "/assets/portraits/jiri-dlouhy-3.jpg",
+        "alt": "Jiří Dlouhý s vykulenýma očima a vyplazeným jazykem si prsty stahuje spodní ret.",
+        "width": 1000,
+        "height": 1250
+      }
+    ]
   },
   {
     "id": "matous-vysata",
@@ -53,7 +173,27 @@
     "role": "herec",
     "group": "soubor",
     "order": 7,
-    "bio": "Matouš Vyšata vstoupil do Kolekce jako Jarka s účesem na prdelku a se srdcem na dlani. Na Pražské konzervatoři studuje a zkouší v divadle se svými kamarády a touží poznávat moudrost a živost na divadelních prknech všude, kde se dá. Má rád psy, všechna místa, kde je krásně, pohoda a legrace u vychlazeného piva."
+    "bio": "Matouš Vyšata vstoupil do Kolekce jako Jarka s účesem na prdelku a se srdcem na dlani. Na Pražské konzervatoři studuje a zkouší v divadle se svými kamarády a touží poznávat moudrost a živost na divadelních prknech všude, kde se dá. Má rád psy, všechna místa, kde je krásně, pohoda a legrace u vychlazeného piva.",
+    "portrait": {
+      "src": "/assets/portraits/matous-vysata.jpg",
+      "alt": "Matouš Vyšata ve fialovém světle se směje.",
+      "width": 1000,
+      "height": 1250
+    },
+    "morePhotos": [
+      {
+        "src": "/assets/portraits/matous-vysata-2.jpg",
+        "alt": "Matouš Vyšata ve fialovém světle se mračí a cení zuby.",
+        "width": 1000,
+        "height": 1250
+      },
+      {
+        "src": "/assets/portraits/matous-vysata-3.jpg",
+        "alt": "Matouš Vyšata ve fialovém světle s přísným výrazem.",
+        "width": 1000,
+        "height": 1250
+      }
+    ]
   },
   {
     "id": "maximilian-dolansky",
@@ -61,7 +201,27 @@
     "role": "herec",
     "group": "soubor",
     "order": 8,
-    "bio": "Studuje herectví na Pražské konzervatoři, hraje v Arše a na Jatkách78."
+    "bio": "Studuje herectví na Pražské konzervatoři, hraje v Arše a na Jatkách78.",
+    "portrait": {
+      "src": "/assets/portraits/maximilian-dolansky.jpg",
+      "alt": "Maximilián Dolanský v oranžovém světle, v košili, s překvapeným pohledem.",
+      "width": 1000,
+      "height": 1250
+    },
+    "morePhotos": [
+      {
+        "src": "/assets/portraits/maximilian-dolansky-2.jpg",
+        "alt": "Maximilián Dolanský v oranžovém světle se šklebí s vyplazeným jazykem.",
+        "width": 1000,
+        "height": 1250
+      },
+      {
+        "src": "/assets/portraits/maximilian-dolansky-3.jpg",
+        "alt": "Maximilián Dolanský v oranžovém světle s otevřenou pusou rozhazuje rukama.",
+        "width": 1000,
+        "height": 1250
+      }
+    ]
   },
   {
     "id": "maxmilian-kocek",
@@ -77,7 +237,27 @@
     "role": "herečka",
     "group": "host",
     "order": 10,
-    "bio": "Alisa Gertsovskaya, mladá herečka a začínající režisérka, která se do Parchantů přimíchala z upřímné lásky a šťastnou náhodou. Miluje hrát se svými přáteli a tvořit jejich maximálně punkovým stylem. Žádná repríza s nimi se nepodobá předešlé a to je to, co pro ni dělá divadlo jedinečným a živým."
+    "bio": "Alisa Gertsovskaya, mladá herečka a začínající režisérka, která se do Parchantů přimíchala z upřímné lásky a šťastnou náhodou. Miluje hrát se svými přáteli a tvořit jejich maximálně punkovým stylem. Žádná repríza s nimi se nepodobá předešlé a to je to, co pro ni dělá divadlo jedinečným a živým.",
+    "portrait": {
+      "src": "/assets/portraits/aliska.jpg",
+      "alt": "Alisa Gertsovskaya v bílé košili před bílou zdí se usmívá a drží si konce vlasů.",
+      "width": 1000,
+      "height": 1250
+    },
+    "morePhotos": [
+      {
+        "src": "/assets/portraits/aliska-2.jpg",
+        "alt": "Alisa Gertsovskaya se zavřenýma očima vyplazuje jazyk.",
+        "width": 1000,
+        "height": 1250
+      },
+      {
+        "src": "/assets/portraits/aliska-3.jpg",
+        "alt": "Alisa Gertsovskaya si prsty nad hlavou dělá růžky.",
+        "width": 1000,
+        "height": 1250
+      }
+    ]
   },
   {
     "id": "mikulas-polak",
@@ -85,7 +265,27 @@
     "role": "herec",
     "group": "host",
     "order": 11,
-    "bio": "Student herectví na pražské konzervatoři, pianista a nejmladší člen Kolekce Parchant. Divadlo pro něj hodně znamená a chce se v něm dál rozvíjet a jak jinak to udělat než s partou lidí které máš rád a podrží tě i mimo jeviště."
+    "bio": "Student herectví na pražské konzervatoři, pianista a nejmladší člen Kolekce Parchant. Divadlo pro něj hodně znamená a chce se v něm dál rozvíjet a jak jinak to udělat než s partou lidí které máš rád a podrží tě i mimo jeviště.",
+    "portrait": {
+      "src": "/assets/portraits/mikulas-polak.jpg",
+      "alt": "Mikuláš Polák v černém tričku před černým pozadím, s jedním zdviženým obočím.",
+      "width": 1000,
+      "height": 1250
+    },
+    "morePhotos": [
+      {
+        "src": "/assets/portraits/mikulas-polak-2.jpg",
+        "alt": "Mikuláš Polák před černým pozadím se mračí a cení zuby.",
+        "width": 1000,
+        "height": 1250
+      },
+      {
+        "src": "/assets/portraits/mikulas-polak-3.jpg",
+        "alt": "Mikuláš Polák před černým pozadím naklání hlavu a dívá se do strany.",
+        "width": 1000,
+        "height": 1250
+      }
+    ]
   },
   {
     "id": "ondrej-kapusta",
@@ -93,7 +293,27 @@
     "role": "herec",
     "group": "host",
     "order": 12,
-    "bio": "Herec, muzikant, exBilly Elliot a milovník filmu a hudby. Studuje herectví na Pražské konzervatoři, je členem Kolekce Parchant a působil v Divadle Josefa Kajetána Tyla (DJKT)."
+    "bio": "Herec, muzikant, exBilly Elliot a milovník filmu a hudby. Studuje herectví na Pražské konzervatoři, je členem Kolekce Parchant a působil v Divadle Josefa Kajetána Tyla (DJKT).",
+    "portrait": {
+      "src": "/assets/portraits/ondrej-kapusta.jpg",
+      "alt": "Ondřej Kapusta v bílém tričku před světlou zdí, s lehkým úsměvem.",
+      "width": 1000,
+      "height": 1250
+    },
+    "morePhotos": [
+      {
+        "src": "/assets/portraits/ondrej-kapusta-2.jpg",
+        "alt": "Ondřej Kapusta se šklebí s jedním přivřeným okem.",
+        "width": 1000,
+        "height": 1250
+      },
+      {
+        "src": "/assets/portraits/ondrej-kapusta-3.jpg",
+        "alt": "Ondřej Kapusta krčí koutek úst a dívá se skepticky.",
+        "width": 1000,
+        "height": 1250
+      }
+    ]
   },
   {
     "id": "roman-zach",

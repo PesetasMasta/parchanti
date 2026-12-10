@@ -9,6 +9,13 @@ import { glob, file } from 'astro/loaders';
 import { z } from 'astro/zod';
 import peopleData from './content/people.json';
 
+const picture = z.object({
+  src: z.string(),
+  alt: z.string(),
+  width: z.number().int(),
+  height: z.number().int(),
+});
+
 const personSlug = z.enum(peopleData.map((person) => person.id) as [string, ...string[]]);
 
 // One rendered line of a credits list. A part with a slug renders as a link
@@ -109,15 +116,13 @@ const people = defineCollection({
     // file order - the old page was alphabetical by slug without anyone
     // meaning it to be.
     order: z.number().int().positive(),
-    // No portrait is lawfully available for anyone yet (sourcing settled
-    // 2026-08-17); the roster renders placeholder blocks until the company
-    // sends their own.
-    portrait: z.object({
-      src: z.string(),
-      alt: z.string(),
-      width: z.number().int(),
-      height: z.number().int(),
-    }).optional(),
+    // The main photo, shown on the roster and first on the person's page.
+    // Still optional: the company's own portraits arrived 2026-12-10 for
+    // eleven people, and whoever has none gets a drawn placeholder.
+    portrait: picture.optional(),
+    // The rest of that person's portraits, shown only on their own page
+    // (client, 2026-12-06).
+    morePhotos: z.array(picture).default([]),
     // Optional: two members have no researched sentence yet, and their pages
     // must render without one rather than showing a gap.
     bio: z.string().optional(),

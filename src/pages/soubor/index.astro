@@ -24,14 +24,11 @@ const groups = [
     <div class="page__inner">
       <h1 class="display page-heading">Soubor</h1>
 
-      {/* Said once, here, rather than on each of the thirteen blank portraits:
-          thirteen captions reading "připravujeme" would be louder than the
-          gap they explain. The blanks themselves stay silent and
-          aria-hidden. Drop this line when the portraits arrive - the count is
-          derived, so it does not have to be maintained by hand, but the
-          sentence stops being true the moment everyone has a photograph. */}
+      {/* Said once, here, rather than on each blank portrait. The blanks
+          themselves stay silent and aria-hidden. The line disappears by
+          itself once everyone has a photograph. */}
       {people.filter((person) => !person.data.portrait).length > 0 && (
-        <p class="ensemble__note">Portréty souboru připravujeme. Zatím je u většiny lidí jen jméno a medailonek.</p>
+        <p class="ensemble__note">Chybějící portréty připravujeme.</p>
       )}
 
       {groups.map((group) => (
@@ -41,10 +38,9 @@ const groups = [
             {people.filter((person) => person.data.group === group.key).map((person) => (
               <li class="ensemble__person">
                 <a class="ensemble__link" href={`/soubor/${person.id}/`}>
-                  {/* Portraits are still to come from the company itself;
-                      everyone without one gets a marked blank rather than a
-                      substitute.
-                      Two exceptions, added 2026-08-31 on the client's
+                  {/* The company's own portraits, since 2026-12-10; everyone
+                      without one gets a marked blank rather than a substitute.
+                      Two come from elsewhere, added 2026-08-31 on the client's
                       instruction and supplied by her: Roman Zach and Tomáš
                       Turek. Their provenance is not established and no licence
                       or sitter's consent has been recorded for either - they
@@ -116,13 +112,19 @@ const groups = [
   .ensemble__link:hover .ensemble__name,
   .ensemble__link:focus-visible .ensemble__name { color: var(--accent); }
 
-  /* Portrait above the name above the function, in that order. */
-  .ensemble__portrait { display: block; width: 100%; border-radius: var(--radius-inner); }
-
-  /* Same box as a photograph, so a row of thirteen drawings and two
-     photographs is still one grid. currentColor inherits the link's ink, so
-     the dots are the same ink as the name under them. */
-  .ensemble__portrait--drawn { aspect-ratio: 3 / 4; }
+  /* Portrait above the name above the function, in that order. One 4:5 box
+     for everybody, the shape of the company's own portraits, so the two older
+     3:4 photographs and the drawn blanks keep the names in a row level.
+     :global because the drawn blank is inserted as raw SVG, which Astro's
+     scoped styles do not reach. */
+  .ensemble :global(.ensemble__portrait) {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 4 / 5;
+    object-fit: cover;
+    border-radius: var(--radius-inner);
+  }
 
   .ensemble__note {
     max-width: var(--measure);

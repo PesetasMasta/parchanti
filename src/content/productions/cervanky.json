@@ -49,5 +49,11 @@
   "photos": [],
   "order": 3,
   "annotation": "Tři mladí muži čekají na okamžik, o kterém se bojí mluvit. Jejich banální rozhovor, humor a vzpomínky postupně odhalují příběhy plné násilí, viny, bezmoci a touhy po svobodě. Hranice mezi krásou a hrůzou, životem a smrtí se pomalu stírá. A nad nimi vycházejí červánky – krásné naposledy...",
-  "ageRating": "15+"
+  "ageRating": "15+",
+  "poster": {
+    "src": "/assets/posters/cervanky.jpg",
+    "alt": "Koláž z trhaného papíru: název z vystřihovaných písmen nad fialovo-oranžovými červánky, pod ním výstřižky zapalovače, ženské tváře, oveček, plameňáka, dítěte a digitálních hodin s časem 00:00.",
+    "width": 820,
+    "height": 1127
+  }
 }

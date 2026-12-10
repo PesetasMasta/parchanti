@@ -5,6 +5,7 @@
 // the program page. She described one block, so this is one component used in
 // both places rather than two that drift apart.
 import { czechDate, czechDuration } from '../lib/program.js';
+import { posterForTitle } from '../lib/posters.js';
 import { standIn } from '../lib/stand-in.js';
 import ProductionTitle from './ProductionTitle.astro';
 
@@ -44,8 +45,9 @@ const tags = [
 // It is always labelled: see src/lib/stand-in.js for why the bubble is the
 // half that matters, and why the pool excludes anything showing the Rychlé
 // šípy set.
-const picture = data?.poster ?? standIn(entry.title);
-const awaitingPoster = !data?.poster;
+const poster = data?.poster ?? posterForTitle(entry.title);
+const picture = poster ?? standIn(entry.title);
+const awaitingPoster = !poster;
 ---
 <article class="ticket" id={id} data-state={entry.state}>
   <div class="ticket__poster">

@@ -1,8 +1,8 @@
 // A drawn placeholder where a portrait photograph will go.
 //
-// Thirteen of the fifteen people have no photograph yet. A grey block said so
-// honestly but said it thirteen times, and read as a page that had not been
-// finished rather than as one waiting for a shoot.
+// Most people have had a photograph since 2026-12-10; this is for whoever does
+// not. A grey block was honest but read as a page that had not been finished
+// rather than as one waiting for a shoot.
 //
 // What this is NOT, deliberately: a stock photograph of a person. An
 // open-licence headshot of a stranger placed under a named actor is the worst
