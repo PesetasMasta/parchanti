@@ -632,8 +632,9 @@ onPage('/',
 // to catch an asset that is declared but does not decode, since a dead mask
 // masks nothing and silently paints a hard block of ink. Both seams were
 // removed that day ("dejme pryc uplne gradient zpode hero a nad footer"), so
-// there is nothing left for it to probe. Restore it from git if a mask ever
-// comes back.
+// there is nothing left for it to probe. The tiles and the make-dither.sh that
+// built them were deleted on 2026-12-10. Restore all of it from git if a mask
+// ever comes back.
 
 onPage('/',
   'next-performance strip sits below the hero and shows the next date still to be played',
