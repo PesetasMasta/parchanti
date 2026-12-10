@@ -1,6 +1,6 @@
 {
   "titleLead": "Toníkova cesta",
-  "blurb": "Autorská pohádka o Tondovi, který otevře starou knihu od babičky a ocitne se ve světě, odkud mizí fantazie.",
+  "blurb": "Autorská pohádka pro rodiny s dětmi. Tonda otevře starou knihu od babičky a ocitne se ve světě, odkud mizí fantazie.",
   "annotation": "Prázdniny u babičky se pro Tondu nečekaně změní ve chvíli, kdy od ní dostane starou knihu. Stačí ji otevřít a z obyčejného pokoje se rázem stává brána do světa, kde není všechno tak, jak má být.\n\nPrinc, zmizelá princezna, smutné království a podivné postavy čekají na někoho, kdo dokáže projít až na konec. Tonda postupně odhaluje, že ze světa mizí fantazie a s ní i něco, bez čeho se žádná pohádka neobejde. A čím dál se vydává, tím víc tuší, že v tomto příběhu není náhodou…",
   "creditsBefore": [
     {
@@ -73,6 +73,7 @@
       ]
     }
   ],
+  "ageRating": "3+",
   "quotes": [],
   "photos": [],
   "order": 4,

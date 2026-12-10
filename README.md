@@ -211,7 +211,7 @@ GoOut lists it.
    from GitHub Pages (DNS at WEDOS). It lives in Base.astro's robots meta and
    the robots.txt that assemble-preview.sh writes.
 2. Content the client still owes: the final Hra lásky poster, and the
-   running time and age for Toníkova cesta. Its one-line blurb was written here
+   running time for Toníkova cesta. Its one-line blurb was written here
    from her annotation (2026-12-10), so she may want to change it.
 
 The enhancement backlog lives outside this repo, in

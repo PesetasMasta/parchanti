@@ -1029,7 +1029,7 @@ onPage('/program/',
     // The running times and ages she gave, on every card of that production.
     // Only the productions that have a date left can be looked at here; the
     // same numbers are asserted on the production pages whatever is on.
-    const given = { 'Rychlé šípy': ['60 min', '0+'], 'Hra lásky': ['80 min', '12+'], 'Ale ty červánky': ['60 min', '15+'] };
+    const given = { 'Rychlé šípy': ['60 min', '0+'], 'Hra lásky': ['80 min', '12+'], 'Ale ty červánky': ['60 min', '15+'], 'Toníkova cesta': ['3+'] };
     for (const card of p.cards) {
       const tags = Object.entries(given).find(([start]) => card.title.startsWith(start))?.[1] ?? [];
       const missing = tags.filter((tag) => !card.meta?.includes(tag));
@@ -1265,7 +1265,7 @@ onPage('/repertoar/cervanky/',
 );
 
 onPage('/repertoar/tonikova-cesta/',
-  'tonikova cesta page: the blurb, her annotation in two paragraphs, cast and credits, no invented running time or age',
+  'tonikova cesta page: the blurb, her annotation in two paragraphs, cast, credits and age, no invented running time',
   `JSON.stringify({
     heading: document.querySelector('h1')?.textContent.trim(),
     blurb: document.querySelector('.production__blurb')?.textContent.trim() ?? null,
@@ -1283,13 +1283,13 @@ onPage('/repertoar/tonikova-cesta/',
     if (r.castText !== cast) return `cast was ${JSON.stringify(r.castText)}`;
     const expected = [
       'Napsali: Prokop Zach, Zuzana Matušková', 'Režie: Prokop Zach', 'Hudba: Marek Cimbál', 'Světla: Marek Cimbál',
-      `Hrají: ${cast}`, 'Premiéra: 13. 11. 2026',
+      `Hrají: ${cast}`, 'Přístupnost: 3+', 'Premiéra: 13. 11. 2026',
     ];
-    // No running time and no age: she has not given either, and the exact list
-    // is what stops one being made up.
+    // No running time: she has not given one, and the exact list is what stops
+    // one being made up. The age came on 2026-12-10, "vhodné pro děti od 3 let".
     if (JSON.stringify(r.rows) !== JSON.stringify(expected)) return `credits were ${JSON.stringify(r.rows)}`;
     // Written here from her annotation at the developer's request (2026-12-10).
-    if (!r.blurb?.startsWith('Autorská pohádka o Tondovi')) return `blurb was ${JSON.stringify(r.blurb)}`;
+    if (!r.blurb?.startsWith('Autorská pohádka pro rodiny s dětmi.')) return `blurb was ${JSON.stringify(r.blurb)}`;
     return null;
   },
 );
