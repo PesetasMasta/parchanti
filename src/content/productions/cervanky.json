@@ -1,5 +1,6 @@
 {
   "titleLead": "Ale ty červánky jsou stejně nejkrásnější",
+  "blurb": "Autorská inscenace o třech mladých mužích, kteří čekají na okamžik, o kterém se bojí mluvit.",
   "creditsBefore": [
     {
       "label": "Režie",
@@ -18,11 +19,22 @@
           "slug": "marek-cimbal"
         }
       ]
+    },
+    {
+      "label": "Kostýmy",
+      "parts": [
+        {
+          "text": "Agáta Zachová"
+        }
+      ]
     }
   ],
   "cast": [
     [
-      "ondrej-stupka"
+      "ondrej-stupka",
+      {
+        "name": "Šimon Novák"
+      }
     ],
     [
       "jiri-dlouhy",
@@ -55,5 +67,6 @@
     "alt": "Koláž z trhaného papíru: název z vystřihovaných písmen nad fialovo-oranžovými červánky, pod ním výstřižky zapalovače, ženské tváře, oveček, plameňáka, dítěte a digitálních hodin s časem 00:00.",
     "width": 820,
     "height": 1127
-  }
+  },
+  "durationMinutes": 60
 }

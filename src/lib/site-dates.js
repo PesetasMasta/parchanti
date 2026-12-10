@@ -11,5 +11,5 @@ export async function siteDates() {
     slug: production.id,
     title: [production.data.titleLead, production.data.titleRest].filter(Boolean).join(' '),
   }));
-  return schedule(program.dates, goout, productions);
+  return schedule(program.dates, goout, productions, program.notPublic);
 }

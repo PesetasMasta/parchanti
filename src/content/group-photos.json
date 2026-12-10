@@ -1,0 +1,37 @@
+[
+  {
+    "src": "/assets/photos/soubor/soubor-1.jpg",
+    "alt": "Soubor Kolekce Parchant: osm lidí se na jevišti tiskne k sobě a šklebí se, jednu nese kamarád na rameni, dalšího drží ostatní v náručí.",
+    "width": 1600,
+    "height": 1294,
+    "heroPosition": "center 29%"
+  },
+  {
+    "src": "/assets/photos/soubor/soubor-2.jpg",
+    "alt": "Soubor Kolekce Parchant: osm lidí pózuje před plátěnou oponou a dívá se do objektivu, pět stojí u zdi nebo se o ni opírá, jeden sedí na židli a dva jsou vpředu na podlaze.",
+    "width": 1600,
+    "height": 1294,
+    "heroPosition": "center 8%"
+  },
+  {
+    "src": "/assets/photos/soubor/soubor-3.jpg",
+    "alt": "Soubor Kolekce Parchant: osm lidí v jednom chumlu na jevišti, jeden vyplazuje jazyk, další si cloní oči rukou a vyhlíží do dálky.",
+    "width": 1600,
+    "height": 1294,
+    "heroPosition": "center 29%"
+  },
+  {
+    "src": "/assets/photos/soubor/soubor-4.jpg",
+    "alt": "Soubor Kolekce Parchant: osm lidí pózuje před plátěnou oponou, smějí se a dívají jeden na druhého.",
+    "width": 1600,
+    "height": 1294,
+    "heroPosition": "center 8%"
+  },
+  {
+    "src": "/assets/photos/soubor/soubor-5.jpg",
+    "alt": "Soubor Kolekce Parchant: osm lidí pózuje před plátěnou oponou s vážnými výrazy, každý se dívá jinam.",
+    "width": 1600,
+    "height": 1294,
+    "heroPosition": "center 8%"
+  }
+]

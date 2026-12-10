@@ -5,7 +5,6 @@
 // the program page. She described one block, so this is one component used in
 // both places rather than two that drift apart.
 import { czechDate, czechDuration } from '../lib/program.js';
-import { posterForTitle } from '../lib/posters.js';
 import { standIn } from '../lib/stand-in.js';
 import ProductionTitle from './ProductionTitle.astro';
 
@@ -19,9 +18,8 @@ interface Props {
     url?: string;
     state: string;
   };
-  // The production this date belongs to, when it has a page. Toníkova cesta
-  // and Červánky have neither, so they render the title and nothing else -
-  // which is correct until those pages exist.
+  // The production this date belongs to, when it has a page. A date without
+  // one renders the title and nothing else.
   production?: { data: Record<string, any> };
   // Set on the program page so the calendar above has something to link a day
   // to. Omitted everywhere else rather than minted unconditionally: an id is
@@ -45,7 +43,7 @@ const tags = [
 // It is always labelled: see src/lib/stand-in.js for why the bubble is the
 // half that matters, and why the pool excludes anything showing the Rychlé
 // šípy set.
-const poster = data?.poster ?? posterForTitle(entry.title);
+const poster = data?.poster;
 const picture = poster ?? standIn(entry.title);
 const awaitingPoster = !poster;
 ---

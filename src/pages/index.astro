@@ -4,9 +4,9 @@ import Base from '../layouts/Base.astro';
 import PerformanceDate from '../components/PerformanceDate.astro';
 import ProductionTitle from '../components/ProductionTitle.astro';
 import program from '../../data/program.json';
+import groupPhotos from '../content/group-photos.json';
 import { upcoming } from '../lib/program.js';
 import { siteDates } from '../lib/site-dates.js';
-import { posterForTitle } from '../lib/posters.js';
 import { standIn } from '../lib/stand-in.js';
 
 const productions = (await getCollection('productions'))
@@ -24,12 +24,13 @@ const productionOf = new Map(productions.map((production) => [production.id, pro
 // glance, which is the only thing they are for.
 const drumDates = upcoming(await siteDates()).slice(0, 6);
 
-// Titles she performs that have no page in the repo yet - Toníkova cesta and
-// Červánky. Taken from her own programme rather than typed here, so the strip
-// cannot claim a production she has stopped playing, and so a new title
-// arrives on the page the moment it arrives in her dates. They render as
-// title-only cards: there is no blurb, no photograph and no cast for either,
-// and inventing one is the failure mode this repo guards hardest against.
+// Titles she performs that have no page in the repo yet - none since
+// 2026-12-10, when Toníkova cesta got one. Taken from her own programme rather
+// than typed here, so the strip cannot claim a production she has stopped
+// playing, and so a new title arrives on the page the moment it arrives in her
+// dates. They render as title-only cards: there is no blurb, no poster and no
+// cast for them, and inventing one is the failure mode this repo guards
+// hardest against.
 const otherTitles = [...new Set(program.dates.filter((date) => !date.slug).map((date) => date.title))];
 
 // The card she asked for is the poster (its own back turns to it with a
@@ -41,16 +42,11 @@ const deckCards = productions.map((production) => ({
   picture: production.data.poster ?? standIn(production.data.titleLead),
   awaitingPoster: !production.data.poster,
   // A card turns over onto its blurb, so a production without one has no back
-  // and must not offer a button to it. Červánky arrived 2026-09-11 with the
-  // long annotation and no one-line blurb, which is the first time a
-  // production with its own page has been in this state.
+  // and must not offer a button to it.
   turns: Boolean(production.data.blurb),
 }));
 
-const otherCards = otherTitles.map((title) => {
-  const poster = posterForTitle(title);
-  return { title, picture: poster ?? standIn(title), awaitingPoster: !poster };
-});
+const otherCards = otherTitles.map((title) => ({ title, picture: standIn(title) }));
 
 const description = 'Kolekce Parchant je nezávislý divadelní soubor ze Studia Citadela v Praze. Rychlé šípy a záhada klubovny, Hra lásky a náhody.';
 ---
@@ -78,24 +74,31 @@ const description = 'Kolekce Parchant je nezávislý divadelní soubor ze Studia
 
   <!-- The hero turns by itself through three slides, one per section, each
        with its own button (client, 2026-09-02/03). The first slide is the
-       identity one and carries everything the page owns: the h1, the claim
-       slot still waiting on her, and her pitch verbatim. It is also the only
-       slide in normal flow - the other two are laid over it - so the tallest
+       identity one and carries everything the page owns: the h1 and her
+       pitch verbatim. It is also the only slide in normal flow - the other two are laid over it - so the tallest
        slide sets the height and the strip cannot jump as it turns. -->
   <section class="hero page" data-reel>
-    <!-- One photograph for the whole reel, behind the slides rather than in
-         one of them, so it stays still while the copy travels over it
-         (2026-11-20). Since 2026-12-10 it is the company itself, one of the
-         group photographs from the portrait shoot, not a scene from one
-         production. 1600px is the largest copy we were sent. -->
+    <!-- The photographs belong to the reel, behind the slides rather than in
+         them, so they hold still while the copy travels over them
+         (2026-11-20). Since 2026-12-10 they show the company itself, not a
+         scene from one production, and change with every turn of the reel
+         ("aby se na te hlavni straně měnili i ty společne fotky"). Every one
+         but the first is hidden until the script wants it: a hidden lazy image
+         is not fetched, and without the script the first one simply stays. -->
     <div class="hero__photo">
-      <img
-        src="/assets/photos/hero/soubor.jpg"
-        width="1600"
-        height="1294"
-        fetchpriority="high"
-        alt="Soubor Kolekce Parchant: osm lidí se na jevišti tiskne k sobě a šklebí se, jednu nese kamarád na rameni, dalšího drží ostatní v náručí."
-      />
+      {groupPhotos.map((photo, index) => (
+        <img
+          src={photo.src}
+          width={photo.width}
+          height={photo.height}
+          alt={photo.alt}
+          style={`object-position: ${photo.heroPosition}`}
+          data-on={index === 0 ? '' : undefined}
+          hidden={index > 0}
+          fetchpriority={index === 0 ? 'high' : undefined}
+          loading={index === 0 ? 'eager' : 'lazy'}
+        />
+      ))}
     </div>
 
     <article class="hero__slide" data-on>
@@ -103,12 +106,6 @@ const description = 'Kolekce Parchant je nezávislý divadelní soubor ze Studia
         <div class="page__inner">
           <p class="hero__eyebrow">Nezávislé divadlo &middot; Praha</p>
           <h1 class="display hero__title">Kolekce Parchant</h1>
-
-          <!-- The short claim under the name is still pending from the client.
-               Deliberately separate from the pitch below: the backlog lists
-               them as two different items. Leave empty rather than inventing
-               one. -->
-          <p class="hero__claim" data-placeholder></p>
 
           <p class="hero__pitch">Divadelní soubor, který se nebojí provokovat. Jsme tu abychom bourali hranice a vytvářeli nezapomenutelné zážitky!</p>
 
@@ -269,9 +266,9 @@ const description = 'Kolekce Parchant je nezávislý divadelní soubor ze Studia
           ))}
 
           {/* Title and nothing else, and no back to turn to: there is no
-              blurb for either of these, and a blank reverse that says nothing
+              blurb for any of these, and a blank reverse that says nothing
               is worse than a card that does not turn. */}
-          {otherCards.map(({ title, picture, awaitingPoster }) => (
+          {otherCards.map(({ title, picture }) => (
             <div class="deck__card">
               <div class="deck__flip">
                 <article class="production-card deck__face">
@@ -281,10 +278,10 @@ const description = 'Kolekce Parchant je nezávislý divadelní soubor ze Studia
                       width={picture.width}
                       height={picture.height}
                       alt={picture.alt}
-                      data-placeholder={awaitingPoster ? '' : undefined}
+                      data-placeholder
                       loading="lazy"
                     />
-                    {awaitingPoster && <span class="production-card__bubble">Připravujeme</span>}
+                    <span class="production-card__bubble">Připravujeme</span>
                   </div>
                   <h3 class="display production-card__title">{title}</h3>
                   <p class="production-card__note">Hrajeme. Stránka inscenace se připravuje.</p>
@@ -399,20 +396,36 @@ const description = 'Kolekce Parchant je nezávislý divadelní soubor ze Studia
     height: calc(var(--hero-photo) + var(--hero-fade));
   }
 
+  /* Each photograph carries its own object-position (heroPosition in
+     group-photos.json), because the faces sit at different heights: a wide band
+     shows less than half of the frame, and the tallest head has to stay in it.
+
+     The arriving photograph fades in on top of the one leaving, which holds
+     still underneath and goes only once it is covered. Fading both at once
+     would let the ink through and darken the band in the middle of the turn. */
   .hero__photo img {
+    position: absolute;
+    inset: 0;
     display: block;
     width: 100%;
     height: 100%;
     object-fit: cover;
-    /* All eight faces sit between a fifth and a half of the way down the
-       frame. On a wide band this keeps the tallest head in it and the lowest
-       face above the dark end of the fade. */
-    object-position: center 29%;
+    opacity: 0;
+    transition: opacity 0s linear 900ms;
+  }
+
+  .hero__photo img[hidden] { display: none; }
+
+  .hero__photo img[data-on] {
+    z-index: 1;
+    opacity: 1;
+    transition: opacity 900ms ease;
   }
 
   .hero__photo::after {
     content: '';
     position: absolute;
+    z-index: 2;
     inset: 0;
     background: linear-gradient(
       to bottom,
@@ -581,14 +594,61 @@ const description = 'Kolekce Parchant je nezávislý divadelní soubor ze Studia
     color: var(--white);
   }
 
-  .hero__claim:empty { display: none; }
-
   .hero__pitch {
     max-width: var(--measure);
     margin: 1.25rem 0;
     font-size: clamp(1.05rem, 1rem + 0.6vw, 1.3rem);
     font-weight: 600;
     text-wrap: pretty;
+  }
+
+  /* Between a phone and a desktop the band is still stacked, so the photograph
+     only gets taller with the screen and stays clear for longer before it
+     fades. */
+  @media (min-width: 40rem) {
+    .hero { --hero-photo: 64vw; }
+    .hero__photo::after {
+      background: linear-gradient(
+        to bottom,
+        rgb(var(--ink-rgb) / 0.25) 0,
+        rgb(var(--ink-rgb) / 0) 18%,
+        rgb(var(--ink-rgb) / 0) 62%,
+        rgb(var(--ink-rgb) / 0.8) 84%,
+        var(--ink) 100%
+      );
+    }
+  }
+
+  /* On a wide screen the words stand beside the photograph instead of over it
+     (2026-12-10). Full width, the band could show less than half of the frame,
+     and the fade under the words hid whoever sits on the floor - three of the
+     five photographs lost two people. Beside the words the photograph gets a
+     box close to its own shape, so all eight stay in it. Only its left edge
+     fades into the ink, and a little of the floor, for the dots. */
+  @media (min-width: 64rem) {
+    .hero { --hero-photo: 0px; }
+
+    .hero__slide {
+      min-height: clamp(32rem, min(50vw, 100svh - 6rem), 52rem);
+      justify-content: center;
+    }
+
+    .hero__photo {
+      inset: 0 0 0 calc(50% - 6rem);
+      height: auto;
+    }
+
+    .hero__photo::after {
+      background:
+        linear-gradient(to right, var(--ink) 0, rgb(var(--ink-rgb) / 0) 14%),
+        linear-gradient(to top, rgb(var(--ink-rgb) / 0.75) 0, rgb(var(--ink-rgb) / 0) 20%);
+    }
+
+    .hero__copy { flex: none; }
+
+    /* Two lines for the company's name: one would run across the faces. */
+    .hero__title { max-width: 6.4em; font-size: clamp(3.4rem, 5.5vw, 5rem); }
+    .hero__pitch { max-width: 24rem; }
   }
 
   .next__eyebrow {
@@ -835,10 +895,20 @@ const description = 'Kolekce Parchant je nezávislý divadelní soubor ze Studia
     color: var(--ink);
   }
 
-  /* "Rám inscenaci hra lásky a šípy - červenej rám" (2026-08-31, item 4).
-     The inner picture frame stays ink, so the card reads as a red mount
-     around a black-framed image rather than as two red rules. */
-  .production-card { padding: 1.25rem; background: var(--paper); background-clip: padding-box; border: 3px solid var(--ink); border-radius: var(--radius-card); }
+  /* Two frames, from her pen sketch (2026-09-03, confirmed 2026-12-10): "kolem
+     plakátu výrazný a ten druhý bílý", thick "jako rám u obrazu", with the
+     title under the poster inside the outer one. The bold one is the ink
+     border on the picture below. The white one is the card itself, so its
+     edge is only a hairline, enough to see white on the white page: an ink
+     rule here would make the outer frame black again. */
+  .production-card {
+    --poster-frame: 0.65rem;
+    padding: 1.25rem;
+    background: var(--paper);
+    background-clip: padding-box;
+    border: 1px solid rgb(var(--ink-rgb) / 0.16);
+    border-radius: var(--radius-card);
+  }
 
   /* The same pinned badge the date cards use, and here for the same reason:
      it is what stops a photograph in a poster's place from being read as the
@@ -865,7 +935,7 @@ const description = 'Kolekce Parchant je nezávislý divadelní soubor ze Studia
   }
 
   .production-card img,
-  .production-card__blank { display: block; width: 100%; border: 3px solid var(--ink); border-radius: var(--radius-inner); }
+  .production-card__blank { display: block; width: 100%; border: var(--poster-frame) solid var(--ink); border-radius: var(--radius-inner); }
 
   .production-card__blank { aspect-ratio: 900 / 750; background: var(--ground-deep); }
 
@@ -1080,10 +1150,13 @@ const description = 'Kolekce Parchant je nezávislý divadelní soubor ze Studia
   const reel = document.querySelector('[data-reel]');
   const slides = [...reel.querySelectorAll('.hero__slide')];
   const dots = [...reel.querySelectorAll('.hero__dot')];
+  const photos = [...reel.querySelectorAll('.hero__photo img')];
   const count = slides.length;
 
   const SWIPE_THRESHOLD = 40;
   const ROTATE_MS = 6000;
+
+  let photoIndex = 0;
 
   let index = 0;
   let previous = 0;
@@ -1122,10 +1195,39 @@ const description = 'Kolekce Parchant je nezávislý divadelní soubor ze Studia
     });
   };
 
+  // Unhiding a photograph is what fetches it. Done one turn ahead, so the next
+  // one is ready when the reel gets there and the rest are not downloaded by
+  // somebody who leaves after the first.
+  const fetchPhoto = (image) => {
+    image.loading = 'eager';
+    image.hidden = false;
+  };
+
+  // The photograph turns with the reel, so one timer drives both and whatever
+  // pauses the reel - a hidden tab, a pointer over it, reduced motion - pauses
+  // the photographs too. There are more photographs than slides, so each slide
+  // meets a different one every time round.
+  const showNextPhoto = async () => {
+    if (photos.length < 2) return;
+    photoIndex = (photoIndex + 1) % photos.length;
+    const image = photos[photoIndex];
+    fetchPhoto(image);
+    try {
+      await image.decode();
+    } catch {
+      return; // did not load: the one already showing stays
+    }
+    // The reel has turned again while this one was loading.
+    if (image !== photos[photoIndex]) return;
+    for (const photo of photos) photo.toggleAttribute('data-on', photo === image);
+    fetchPhoto(photos[(photoIndex + 1) % photos.length]);
+  };
+
   const go = (next) => {
     previous = index;
     index = (next + count) % count;
     layout();
+    if (index !== previous) showNextPhoto();
   };
 
   const stop = () => { clearInterval(timer); timer = null; };
@@ -1210,6 +1312,12 @@ const description = 'Kolekce Parchant je nezávislý divadelní soubor ze Studia
     if (document.hidden) stop();
     else start();
   });
+
+  // After the page has loaded, so the second photograph does not compete with
+  // the first one for the connection.
+  const fetchSecondPhoto = () => { if (photos.length > 1) fetchPhoto(photos[1]); };
+  if (document.readyState === 'complete') fetchSecondPhoto();
+  else addEventListener('load', fetchSecondPhoto, { once: true });
 
   start();
 </script>

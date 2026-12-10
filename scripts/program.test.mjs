@@ -2,6 +2,7 @@
 // list and the GoOut cache. Run with `npm test`.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { schedule } from '../src/lib/program.js';
 
 const SIPY = 101;
@@ -99,6 +100,31 @@ test('no page, no goout date', () => {
 
 test('hand entries without a slug pass through withTickets', () => {
   assert.deepEqual(on('2026-12-09'), [hand[3]]);
+});
+
+test('a performance marked not public is dropped, whoever lists it and at whatever time', () => {
+  const hidden = schedule(hand, goout, productions, [
+    { date: '2026-12-03', slug: 'sipy' },
+    { date: '2026-12-15', slug: 'nova' },
+  ]);
+  const dates = hidden.map((entry) => entry.date);
+  assert.ok(!dates.includes('2026-12-03'));
+  assert.ok(!dates.includes('2026-12-15'));
+  // Only that production on that day: the rest of the schedule is untouched.
+  assert.equal(hidden.length, result.length - 2);
+});
+
+// Her answer of 2026-12-10: "Jen pro školu". Run against the real file, so
+// removing the entry fails here rather than on the site.
+test('the school performance of Rychlé šípy on 18. 12. stays off the site', () => {
+  const program = JSON.parse(readFileSync(new URL('../data/program.json', import.meta.url), 'utf8'));
+  const venue = {
+    productions: [{ gooutEventId: SIPY, title: 'Rychlé šípy', attributed: false }],
+    dates: [row(91, SIPY, '2026-12-18T08:15:00+01:00')],
+  };
+  const site = [{ slug: 'rychle-sipy-a-zahada-klubovny', title: 'Rychlé šípy a záhada klubovny' }];
+  assert.equal(schedule([], venue, site).length, 1);
+  assert.deepEqual(schedule([], venue, site, program.notPublic), []);
 });
 
 test('entries come out in date order', () => {

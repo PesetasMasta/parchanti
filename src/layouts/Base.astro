@@ -56,11 +56,7 @@ const currentPath = Astro.url.pathname;
 
 <header class="masthead">
   <a class="masthead__home" href="/" aria-label="Kolekce Parchant, domů">
-    <!-- Letters only, matching the footer (2026-08-31). The ring, its zigzag
-         frame and the sparkles are drawn for a size the masthead never gives
-         them; at the 43px up here they were reading as texture around the
-         letters rather than as her drawing. -->
-    <KPMark letters />
+    <KPMark />
     <span class="masthead__name">Kolekce Parchant</span>
   </a>
   <!-- aria-label, not just the visible word: the label is hidden once the
@@ -101,7 +97,7 @@ const currentPath = Astro.url.pathname;
 
 <footer class="footer">
   <div class="page__inner">
-    <KPMark letters />
+    <KPMark />
     <ul class="footer__links">
       <li><a href="https://www.instagram.com/kolekce_parchant">Instagram</a></li>
       <li><a href="https://www.i-divadlo.cz/divadlo/kolekce-parchant">i-divadlo.cz</a></li>

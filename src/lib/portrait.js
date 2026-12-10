@@ -1,8 +1,9 @@
-// A drawn placeholder where a portrait photograph will go.
+// A drawn portrait for whoever has no photograph.
 //
-// Most people have had a photograph since 2026-12-10; this is for whoever does
-// not. A grey block was honest but read as a page that had not been finished
-// rather than as one waiting for a shoot.
+// Most people have had a photograph since 2026-12-10. Maxmilián Kocek and
+// Šimon Lorko keep the drawing for good, at the client's word the same day
+// ("Nechme kresbu"), so this is their portrait and not a gap being held open.
+// A grey block was honest but read as a page that had not been finished.
 //
 // What this is NOT, deliberately: a stock photograph of a person. An
 // open-licence headshot of a stranger placed under a named actor is the worst
@@ -113,7 +114,7 @@ export function placeholderPortrait(id, index = 0) {
   const blur = `blur-${id}`;
 
   return `<svg class="ensemble__portrait ensemble__portrait--drawn" viewBox="0 0 ${WIDTH} ${HEIGHT}" `
-    + `preserveAspectRatio="xMidYMid slice" data-placeholder aria-hidden="true" focusable="false">`
+    + `preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">`
     + `<defs><filter id="${blur}" x="-30%" y="-30%" width="160%" height="160%">`
     + `<feGaussianBlur stdDeviation="17"/></filter></defs>`
     + `<rect width="${WIDTH}" height="${HEIGHT}" fill="hsl(${hue} 42% 92%)"/>`

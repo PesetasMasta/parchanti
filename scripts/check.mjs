@@ -46,7 +46,11 @@ const productions = readdirSync(PRODUCTIONS_DIR)
 const siteDates = schedule(program.dates, goout, productions.map((production) => ({
   slug: production.slug,
   title: [production.titleLead, production.titleRest].filter(Boolean).join(' '),
-})));
+})), program.notPublic);
+
+// The group photographs: the homepage hero and /o-nas/ show the same
+// set from this one file.
+const groupPhotos = JSON.parse(readFileSync(new URL('../src/content/group-photos.json', import.meta.url), 'utf8'));
 
 // --- 0. Program data, before anything is built. `when` is the client's own
 // display string and `date`/`time` are the machine-readable fields the pages
@@ -64,9 +68,12 @@ const siteDates = schedule(program.dates, goout, productions.map((production) =>
     }
     process.exit(1);
   }
+  // Not a failure since 2026-12-10: between two batches of dates the site
+  // really does show its empty state, and the rest of the suite has to run
+  // then too. Said out loud, because it also means the checks on the drum and
+  // the date cards have nothing to look at.
   if (upcoming(siteDates).length === 0) {
-    console.error(`  program.json: every listed date is behind ${todayISO()} — the site would show the empty state`);
-    process.exit(1);
+    console.log(`note  no date from ${todayISO()} on: checking the empty state, not the drum or the date cards`);
   }
 }
 
@@ -106,6 +113,8 @@ const EXPECTED_ROUTES = [
   // Arrived 2026-09-11, before its own premiere: the first production with a
   // page and no rating, no quotes and no i-divadlo entry.
   '/repertoar/cervanky/',
+  // 2026-12-10, when she sent its annotation.
+  '/repertoar/tonikova-cesta/',
   '/soubor/prokop-zach/', '/soubor/zuzana-matuskova/', '/soubor/ondrej-stupka/',
   '/soubor/maximilian-dolansky/', '/soubor/maxmilian-kocek/', '/soubor/matous-vysata/',
   '/soubor/aliska/', '/soubor/jiri-dlouhy/', '/soubor/simon-fikar/',
@@ -134,6 +143,12 @@ console.log(`pass  route set matches (${actualRoutes.length} routes)`);
 const GENERIC_CHECKS = [];
 function generic(name, expression, verify) {
   GENERIC_CHECKS.push({ name, expression, verify });
+}
+
+// For the checks that measure the drum: with no date left to play there is no
+// drum, which is right; with dates left, its absence is the failure.
+function nothingToPlayOr(problem) {
+  return upcoming(siteDates).length === 0 ? null : problem;
 }
 
 // Page-specific checks, keyed by route. Extended by later tasks.
@@ -554,37 +569,40 @@ onPage('/',
 );
 
 onPage('/',
-  'hero: name, empty claim slot, verbatim pitch, Program CTA',
+  'hero: name, no claim slot, verbatim pitch, Program CTA',
   `JSON.stringify({
     title: document.querySelector('.hero__title')?.textContent.trim(),
-    claimIsPlaceholder: document.querySelector('.hero__claim')?.hasAttribute('data-placeholder') ?? false,
-    claimIsEmpty: (document.querySelector('.hero__claim')?.textContent.trim().length ?? 1) === 0,
+    claim: Boolean(document.querySelector('.hero__claim')),
     pitch: document.querySelector('.hero__pitch')?.textContent.trim(),
     cta: document.querySelector('.hero a.button')?.getAttribute('href'),
-    // The panels came out of the hero on 2026-09-11; one colour photograph
-    // went back in on 2026-11-20. It belongs to the reel, not to a slide, so
-    // it stays still while the slides travel. The band's height comes from
-    // the first slide staying in flow, which the photograph broke once by
-    // becoming the reel's first child - hence the height assertion.
-    photos: document.querySelectorAll('.hero img').length,
+    // The photographs belong to the reel, not to a slide, so they stay still
+    // while the slides travel. The band's height comes from the first slide
+    // staying in flow, which the photograph broke once by becoming the reel's
+    // first child - hence the height assertion.
+    photos: [...document.querySelectorAll('.hero img')].map((img) => ({
+      src: img.getAttribute('src'),
+      alt: img.alt,
+    })),
     photoInSlide: Boolean(document.querySelector('.hero__slide img')),
-    photoAlt: document.querySelector('.hero img')?.alt ?? '',
     bandHeight: document.querySelector('.hero').getBoundingClientRect().height,
   })`,
   (raw) => {
     const hero = JSON.parse(raw);
     if (hero.title !== 'Kolekce Parchant') return `hero title was ${JSON.stringify(hero.title)}`;
-    if (!hero.claimIsPlaceholder) return 'claim slot is not marked data-placeholder';
-    if (!hero.claimIsEmpty) return 'claim slot must stay empty until the client sends it';
+    // The slot was held open for a line from her until she said "už ne" on
+    // 2026-12-10.
+    if (hero.claim) return 'the claim slot is back — she no longer wants a line under the name';
     // Her verbatim copy, character-exact, including the missing comma.
     const pitch = 'Divadelní soubor, který se nebojí provokovat. Jsme tu abychom bourali hranice a vytvářeli nezapomenutelné zážitky!';
     if (hero.pitch !== pitch) return `pitch was ${JSON.stringify(hero.pitch)}`;
     if (hero.cta !== '/program/') return `CTA href was ${JSON.stringify(hero.cta)}`;
-    if (hero.photos !== 1) return `expected one photograph in the hero, got ${hero.photos}`;
-    if (hero.photoInSlide) return 'the hero photograph must sit behind the reel, not inside a slide that travels';
-    // A group photograph since 2026-12-10: it shows the company, so naming a
-    // production in it would be a misattribution.
-    if (!hero.photoAlt.includes('Soubor Kolekce Parchant')) return 'the hero photograph alt must name the company';
+    const srcs = JSON.stringify(hero.photos.map((photo) => photo.src));
+    const expected = JSON.stringify(groupPhotos.map((photo) => photo.src));
+    if (srcs !== expected) return `the hero turns through ${srcs}, expected ${expected}`;
+    if (hero.photoInSlide) return 'the hero photographs must sit behind the reel, not inside a slide that travels';
+    // Group photographs since 2026-12-10: they show the company, so naming a
+    // production in one would be a misattribution.
+    if (hero.photos.some((photo) => !photo.alt.includes('Soubor Kolekce Parchant'))) return 'every hero photograph alt must name the company';
     if (hero.bandHeight < 200) return `the hero band is ${hero.bandHeight}px tall — no slide is in flow`;
     return null;
   },
@@ -623,6 +641,71 @@ onPage('/',
     if (!r.dots[0].current) return 'the control marked current is not the slide showing at rest';
     if (r.dots.some((d) => !d.label)) return 'a control has no accessible name';
     if (r.dots.some((d) => d.size < 44)) return `smallest control is ${Math.min(...r.dots.map((d) => d.size))}px, under the 44px tap target`;
+    return null;
+  },
+);
+
+onPage('/',
+  'the group photographs change with the reel, and only the next one is fetched ahead',
+  `(async () => {
+    const images = [...document.querySelectorAll('.hero__photo img')];
+    const state = () => ({
+      on: images.findIndex((img) => img.hasAttribute('data-on')),
+      showing: images.filter((img) => img.hasAttribute('data-on')).length,
+      unhidden: images.filter((img) => !img.hidden).length,
+    });
+    const until = async (test) => {
+      for (let attempt = 0; attempt < 60 && !test(); attempt += 1) await new Promise((r) => setTimeout(r, 50));
+    };
+    const start = state();
+    document.querySelectorAll('.hero__dot')[1].click();
+    await until(() => state().on !== start.on);
+    const after = state();
+    // Back to the first slide: the checks after this one read the reel at rest.
+    document.querySelectorAll('.hero__dot')[0].click();
+    await until(() => state().on !== after.on);
+    return JSON.stringify({
+      start, after,
+      lazy: images.slice(1).every((img) => img.getAttribute('loading') === 'lazy' || !img.hidden),
+      firstEager: images[0].getAttribute('loading') === 'eager',
+    });
+  })()`,
+  (raw) => {
+    const r = JSON.parse(raw);
+    if (r.start.showing !== 1 || r.after.showing !== 1) return `${r.start.showing} then ${r.after.showing} photographs are showing, expected exactly 1`;
+    if (r.after.on === r.start.on) return 'turning the reel did not change the photograph';
+    if (!r.firstEager) return 'the first photograph must load right away';
+    if (!r.lazy) return 'a photograph nobody has got to is not lazy';
+    // Showing, plus the one after it. Anything more is downloaded for nobody.
+    if (r.start.unhidden > 2) return `${r.start.unhidden} photographs are fetched before the reel has turned`;
+    return null;
+  },
+);
+
+onPage('/',
+  'repertoire card: a bold frame on the poster, a white one round it, the title inside the white one',
+  `JSON.stringify([...document.querySelectorAll('.deck__face:not(.deck__face--back)')].map((face) => {
+    const card = getComputedStyle(face);
+    const poster = face.querySelector('.production-card__picture img');
+    const title = face.querySelector('.production-card__title');
+    return {
+      title: title.textContent.replace(/\\s+/g, ' ').trim(),
+      posterFrame: parseFloat(getComputedStyle(poster).borderTopWidth),
+      posterColour: getComputedStyle(poster).borderTopColor,
+      cardFrame: parseFloat(card.borderTopWidth),
+      cardGround: card.backgroundColor,
+      whiteWidth: parseFloat(card.paddingLeft),
+      titleBelow: title.offsetTop >= poster.parentElement.offsetTop + poster.parentElement.offsetHeight,
+      titleInside: title.offsetTop + title.offsetHeight <= face.clientHeight,
+    };
+  }))`,
+  (raw) => {
+    for (const card of JSON.parse(raw)) {
+      if (card.posterColour !== 'rgb(30, 27, 20)' || card.posterFrame < 8) return `${card.title}: the poster's own frame is ${card.posterFrame}px ${card.posterColour}, not a bold ink one`;
+      if (card.cardGround !== 'rgb(255, 255, 255)' || card.whiteWidth < 12) return `${card.title}: the outer frame is ${card.whiteWidth}px of ${card.cardGround}, not a white one`;
+      if (card.cardFrame > 1) return `${card.title}: the white frame has a ${card.cardFrame}px rule round it again`;
+      if (!card.titleBelow || !card.titleInside) return `${card.title}: the title must sit under the poster and inside the white frame`;
+    }
     return null;
   },
 );
@@ -745,9 +828,8 @@ onPage('/',
     }
     if (r.exposed !== 1) return `${r.exposed} cards are exposed at rest, expected exactly the one on top`;
     // The reverse carries the production's own blurb. A card with no blurb to
-    // show has no back and no button offering one - which is now true of a
-    // production WITH a page as well, since Červánky has an annotation and no
-    // blurb, so this keys off the data rather than off having a page.
+    // show has no back and no button offering one. A production WITH a page can
+    // be without one too, so this keys off the data rather than the page.
     for (const [index, production] of productions.entries()) {
       const card = r.cards[index];
       if (production.blurb) {
@@ -787,6 +869,7 @@ onPage('/',
   // changing the room made for it fails here.
   `(() => {
     const ticket = document.querySelector('.next .ticket');
+    if (!ticket) return 'null';
     const win = document.querySelector('.drum__window');
     const face = document.querySelector('.deck__face');
     const px = (shadow) => (shadow.match(/-?[\\d.]+px/g) || []).slice(0, 3).map(parseFloat);
@@ -815,6 +898,7 @@ onPage('/',
   })()`,
   (raw) => {
     const r = JSON.parse(raw);
+    if (!r) return nothingToPlayOr('no ticket in the strip');
     if (r.ticketShadow === 'none') return 'the ticket carries no shadow';
     if (r.ticketShadow !== r.deckShadow) {
       return `the ticket's shadow (${r.ticketShadow}) is not the repertoire card's (${r.deckShadow})`;
@@ -849,6 +933,7 @@ onPage('/',
     const current = () => [...document.querySelectorAll('.drum__dot')].findIndex((d) => d.hasAttribute('aria-current'));
     const next = document.querySelector('[data-drum-next]');
     const prev = document.querySelector('[data-drum-prev]');
+    if (!document.querySelector('[data-drum]')) return 'null';
     if (!next || !prev) return JSON.stringify({ arrows: false });
     const start = current();
     next.click(); await frame();
@@ -878,6 +963,7 @@ onPage('/',
   })()`,
   (raw) => {
     const r = JSON.parse(raw);
+    if (!r) return nothingToPlayOr('the drum is missing');
     if (!r.arrows) return 'the drum has no arrows, so it can only be worked by dragging it';
     if (r.afterNext === r.start) return 'the next arrow did not turn the drum';
     if (r.afterPrev !== r.start) return `the back arrow did not return to ${r.start} (landed on ${r.afterPrev})`;
@@ -937,17 +1023,18 @@ onPage('/program/',
         return `card ${index + 1} (${date.title}) links ${JSON.stringify(internal)}, expected ${JSON.stringify(expected)}`;
       }
       // Running time and age come from the production, so only dates with a
-      // page can carry them. Toníkova cesta and Červánky have neither.
+      // page can carry them.
       if (!date.slug && card.meta) return `card ${index + 1} (${date.title}) has no page, so it cannot show ${JSON.stringify(card.meta)}`;
     }
-    const sipy = p.cards.find((card) => card.title.startsWith('Rychlé šípy'));
-    if (!sipy || !sipy.meta?.includes('60 min')) return `Rychlé šípy must show the running time she gave: got ${JSON.stringify(sipy?.meta)}`;
-    if (!sipy.meta.includes('0+')) return `Rychlé šípy must show 0+: got ${JSON.stringify(sipy.meta)}`;
-    const hra = p.cards.find((card) => card.title.startsWith('Hra lásky'));
-    // She gave the running time 2026-09-02, so the card that used to carry
-    // only an age now carries both.
-    if (!hra || !hra.meta?.includes('80 min')) return `Hra lásky must show the running time she gave: got ${JSON.stringify(hra?.meta)}`;
-    if (!hra.meta.includes('12+')) return `Hra lásky must show 12+: got ${JSON.stringify(hra.meta)}`;
+    // The running times and ages she gave, on every card of that production.
+    // Only the productions that have a date left can be looked at here; the
+    // same numbers are asserted on the production pages whatever is on.
+    const given = { 'Rychlé šípy': ['60 min', '0+'], 'Hra lásky': ['80 min', '12+'], 'Ale ty červánky': ['60 min', '15+'] };
+    for (const card of p.cards) {
+      const tags = Object.entries(given).find(([start]) => card.title.startsWith(start))?.[1] ?? [];
+      const missing = tags.filter((tag) => !card.meta?.includes(tag));
+      if (missing.length) return `${card.title} must show ${missing.join(' and ')}: got ${JSON.stringify(card.meta)}`;
+    }
     return null;
   },
 );
@@ -966,8 +1053,8 @@ onPage('/program/',
   (raw) => {
     const cards = JSON.parse(raw);
     // Merged the same way the page merges it. Since 2026-11-20 most dates
-    // come from GoOut itself, but the hand-kept ones (Toníkova cesta, and any
-    // production GoOut does not list yet) still often have no ticket there,
+    // come from GoOut itself, but the hand-kept ones (any production GoOut
+    // does not list yet) still often have no ticket there,
     // and the thing worth pinning is that those render NO link: a "Vstupenky"
     // that goes nowhere is the failure this whole arrangement exists to avoid.
     const merged = upcoming(siteDates);
@@ -992,7 +1079,8 @@ onPage('/program/',
     // Not a coverage requirement - it is fine and expected for GoOut to be
     // missing dates - but a total of zero means the merge has silently stopped
     // matching, which looks identical to "GoOut has nothing" from the page.
-    if (!merged.some((entry) => entry.url)) {
+    // With no date left to play there is nothing to match.
+    if (merged.length && !merged.some((entry) => entry.url)) {
       return 'no date resolved a ticket link at all — either GoOut is empty or withTickets has stopped matching';
     }
     return null;
@@ -1154,6 +1242,79 @@ onPage('/repertoar/hra-lasky-a-nahody/',
   },
 );
 
+onPage('/repertoar/cervanky/',
+  'červánky page: her short blurb, the long annotation, the two credits she added',
+  `JSON.stringify({
+    blurb: document.querySelector('.production__blurb')?.textContent.trim(),
+    annotation: document.querySelector('.production__annotation')?.textContent.trim(),
+    castText: document.querySelector('.cast')?.textContent.replace(/\\s+/g, ' ').trim(),
+    creditsText: document.querySelector('.credits')?.textContent.replace(/\\s+/g, ' ').trim(),
+    links: [...document.querySelectorAll('.credits a')].map((a) => a.textContent.trim()),
+  })`,
+  (raw) => {
+    const r = JSON.parse(raw);
+    if (r.blurb !== 'Autorská inscenace o třech mladých mužích, kteří čekají na okamžik, o kterém se bojí mluvit.') return `blurb was ${JSON.stringify(r.blurb)}`;
+    if (!r.annotation?.startsWith('Tři mladí muži čekají na okamžik')) return 'the long annotation is missing';
+    if (!r.castText?.includes('Ondřej Stupka / Šimon Novák')) return `cast was ${JSON.stringify(r.castText)} — Šimon Novák alternates with Ondřej Stupka`;
+    if (!/Kostýmy\s*Agáta Zachová/.test(r.creditsText)) return 'the costumes credit for Agáta Zachová is missing';
+    if (!r.creditsText.includes('60 min') || !r.creditsText.includes('15+')) return 'the running time or the age is missing';
+    const unlinked = ['Šimon Novák', 'Agáta Zachová'].filter((name) => r.links.includes(name));
+    if (unlinked.length) return `${unlinked.join(', ')} has no page here, so the name cannot be a link`;
+    return null;
+  },
+);
+
+onPage('/repertoar/tonikova-cesta/',
+  'tonikova cesta page: the blurb, her annotation in two paragraphs, cast and credits, no invented running time or age',
+  `JSON.stringify({
+    heading: document.querySelector('h1')?.textContent.trim(),
+    blurb: document.querySelector('.production__blurb')?.textContent.trim() ?? null,
+    paragraphs: [...document.querySelectorAll('.production__annotation p')].map((p) => p.textContent.trim()),
+    castText: document.querySelector('.cast')?.textContent.replace(/\\s+/g, ' ').trim(),
+    rows: [...document.querySelectorAll('.credits dt')].map((dt) => dt.textContent.trim() + ': ' + dt.nextElementSibling.textContent.replace(/\\s+/g, ' ').trim()),
+  })`,
+  (raw) => {
+    const r = JSON.parse(raw);
+    if (r.heading !== 'Toníkova cesta') return `heading was ${JSON.stringify(r.heading)}`;
+    if (r.paragraphs.length !== 2 || !r.paragraphs[0].startsWith('Prázdniny u babičky se pro Tondu') || !r.paragraphs[1].endsWith('není náhodou…')) {
+      return `the annotation was ${JSON.stringify(r.paragraphs)}`;
+    }
+    const cast = 'Prokop Zach, Zuzana Matušková, Matouš Vyšata, Agáta Zachová, Ondřej Stupka';
+    if (r.castText !== cast) return `cast was ${JSON.stringify(r.castText)}`;
+    const expected = [
+      'Napsali: Prokop Zach, Zuzana Matušková', 'Režie: Prokop Zach', 'Hudba: Marek Cimbál', 'Světla: Marek Cimbál',
+      `Hrají: ${cast}`, 'Premiéra: 13. 11. 2026',
+    ];
+    // No running time and no age: she has not given either, and the exact list
+    // is what stops one being made up.
+    if (JSON.stringify(r.rows) !== JSON.stringify(expected)) return `credits were ${JSON.stringify(r.rows)}`;
+    // Written here from her annotation at the developer's request (2026-12-10).
+    if (!r.blurb?.startsWith('Autorská pohádka o Tondovi')) return `blurb was ${JSON.stringify(r.blurb)}`;
+    return null;
+  },
+);
+
+onPage('/o-nas/',
+  'the group photographs are on the page about the company',
+  `JSON.stringify({
+    srcs: [...document.querySelectorAll('.group-photos img')].map((img) => img.getAttribute('src')),
+    lazy: [...document.querySelectorAll('.group-photos img')].every((img) => img.loading === 'lazy'),
+  })`,
+  (raw) => {
+    const r = JSON.parse(raw);
+    const expected = groupPhotos.map((photo) => photo.src);
+    if (JSON.stringify(r.srcs) !== JSON.stringify(expected)) return `group photographs were ${JSON.stringify(r.srcs)}`;
+    return r.lazy ? null : 'the group photographs sit below the text and must load lazily';
+  },
+);
+
+onPage('/soubor/',
+  'nothing promises more portraits',
+  `document.body.textContent.includes('portréty připravujeme')`,
+  // Maxmilián Kocek and Šimon Lorko keep the drawing for good (2026-12-10).
+  (promised) => (promised ? 'the page still promises the missing portraits, and none are coming' : null),
+);
+
 onPage('/soubor/',
   'her roster, in her order, split into soubor and hosté, two columns, no frames',
   `JSON.stringify({
@@ -1296,7 +1457,8 @@ onPage('/o-nas/',
       'byl založen mladým hercem Prokopem Zachem v době jeho studií',
       'herce Ondřeje Stupky, se kterým',
       'přidal Max Dolanský, Zuzana Matušková',
-      'Jiří Dlouhý, další herci, kteří stáli',
+      'To se povedlo s pomocí herce',
+      'Jiří Dlouhý a další herci, kteří stáli',
       'na půdě punkového prostoru Studia Citadela',
     ]) {
       if (!r.text?.includes(phrase)) return `her wording is altered or missing: ${JSON.stringify(phrase)}`;
@@ -1306,14 +1468,12 @@ onPage('/o-nas/',
       'Stupky se kterým',
       'Max Dolanský Zuzana',
       'Jiří Dlouhý další herci kteří',
+      // These two changed a word rather than a form, so they waited for her.
+      // She confirmed both on 2026-12-10.
+      'To se pomohlo',
+      'Jiří Dlouhý, další herci',
     ]) {
-      if (r.text?.includes(slip)) return `a slip corrected on 2026-09-09 is back: ${JSON.stringify(slip)}`;
-    }
-    // Still hers to answer, so still on the page: "To se pomohlo" almost
-    // certainly means "To se povedlo". Pinned so it is corrected deliberately,
-    // when she says so, and not by accident.
-    if (!r.text?.includes('To se pomohlo s pomocí')) {
-      return '"To se pomohlo" changed without her answer — it is a word, not a form (QA 22)';
+      if (r.text?.includes(slip)) return `a corrected slip is back: ${JSON.stringify(slip)}`;
     }
     return null;
   },
@@ -1567,6 +1727,32 @@ try {
         : `bar is still ${heights.scrolled}px after scrolling, same as the expanded ${heights.expanded}px`;
       console.log(`${stuck ? 'FAIL' : 'pass'}  [reduced-motion /] masthead still condenses${stuck ? ` — ${stuck}` : ''}`);
       if (stuck) failures.push('reduced motion condense');
+
+      // The hero must not turn by itself here, photographs included, and when
+      // it is turned by hand the new photograph appears instead of fading in.
+      const hero = await evaluate(`(async () => {
+        const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+        const images = [...document.querySelectorAll('.hero__photo img')];
+        const on = () => images.findIndex((img) => img.hasAttribute('data-on'));
+        const start = on();
+        await wait(7000);
+        const untouched = on();
+        document.querySelectorAll('.hero__dot')[1].click();
+        for (let attempt = 0; attempt < 60 && on() === untouched; attempt += 1) await wait(50);
+        return {
+          start, untouched, turned: on(),
+          durations: images.map((img) => getComputedStyle(img).transitionDuration),
+        };
+      })()`);
+      const moving = hero.untouched !== hero.start
+        ? 'the hero photograph changed by itself'
+        : hero.turned === hero.untouched
+          ? 'turning the reel by hand did not change the photograph'
+          : hero.durations.some((duration) => duration !== '0s')
+            ? `the photographs still fade (${hero.durations.join(', ')})`
+            : null;
+      console.log(`${moving ? 'FAIL' : 'pass'}  [reduced-motion /] hero photographs change only by hand, without a fade${moving ? ` — ${moving}` : ''}`);
+      if (moving) failures.push('reduced motion hero photographs');
     });
   });
 
@@ -1726,6 +1912,45 @@ try {
         const missed = samples.find((sample) => Math.abs(sample.scrollY - sample.requested) > 1);
         if (missed) wrong.push(`scrollTo(${missed.requested}) landed at ${missed.scrollY}`);
         const label = `[${width}px /] scrolling through the condense does not reflow the page`;
+        console.log(`${wrong.length ? 'FAIL' : 'pass'}  ${label}${wrong.length ? ` — ${wrong.join('; ')}` : ''}`);
+        if (wrong.length) failures.push(label);
+      });
+    }
+  });
+
+  // On a wide screen the hero once cropped two people out of the seated
+  // photographs and laid the fade over what was left (2026-12-10). Every face
+  // in the set sits between 8% and 76% of the way down the frame and the
+  // leftmost one starts 14% in, so that part has to be in the box and clear of
+  // the words, at every wide size.
+  await withBrowser(async (visit) => {
+    for (const [width, height] of [[1024, 768], [1440, 900], [1920, 1080], [2560, 1300]]) {
+      await visit(`http://127.0.0.1:${PORT}/`, { width, height, mobile: false }, async (evaluate) => {
+        const wrong = await evaluate(`(() => {
+          const problems = [];
+          const words = Math.max(...[...document.querySelectorAll('.hero__slide[data-on] .page__inner > *')].map((el) => {
+            const range = document.createRange();
+            range.selectNodeContents(el);
+            return range.getBoundingClientRect().right;
+          }));
+          for (const img of document.querySelectorAll('.hero__photo img')) {
+            img.hidden = false;
+            const box = img.getBoundingClientRect();
+            const [w, h] = [Number(img.getAttribute('width')), Number(img.getAttribute('height'))];
+            const scale = Math.max(box.width / w, box.height / h);
+            const [x, y] = getComputedStyle(img).objectPosition.split(' ').map((value) => parseFloat(value) / 100);
+            const top = (h * scale - box.height) * y / (h * scale);
+            const bottom = top + box.height / (h * scale);
+            const left = box.left - (w * scale - box.width) * x;
+            const name = img.getAttribute('src').split('/').pop();
+            if (top > 0.08 || bottom < 0.76) problems.push(name + ' shows only ' + Math.round(top * 100) + '-' + Math.round(bottom * 100) + '% of its height');
+            if (words > left + w * scale * 0.14) problems.push('the words reach ' + Math.round(words - left - w * scale * 0.14) + 'px into the people in ' + name);
+          }
+          const scroll = document.documentElement.scrollWidth - document.documentElement.clientWidth;
+          if (scroll > 1) problems.push('the page scrolls sideways by ' + scroll + 'px');
+          return problems;
+        })()`);
+        const label = `[${width}px /] everybody in the hero photographs is in the frame and clear of the words`;
         console.log(`${wrong.length ? 'FAIL' : 'pass'}  ${label}${wrong.length ? ` — ${wrong.join('; ')}` : ''}`);
         if (wrong.length) failures.push(label);
       });

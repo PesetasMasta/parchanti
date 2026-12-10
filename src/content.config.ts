@@ -29,6 +29,12 @@ const creditRow = z.object({
   })),
 });
 
+// Somebody in a cast. Nearly always a slug; a plain name is for someone who
+// performs but has no page here (Šimon Novák and Agáta Zachová, 2026-12-10:
+// she asked for both to be credited and sent nothing to put on a page). The
+// name renders as text, so it cannot become a link to nowhere.
+const castMember = z.union([personSlug, z.object({ name: z.string() })]);
+
 const productions = defineCollection({
   loader: glob({
     pattern: '*.json',
@@ -46,26 +52,27 @@ const productions = defineCollection({
     titleLead: z.string(),
     titleRest: z.string().optional(),
     // Optional since 2026-09-11, when Červánky arrived before its premiere.
-    // The one-line blurb is hers to write and she has sent only the long
-    // annotation; truncating that into a blurb would be editing her words. A
-    // production without one renders a card that does not turn over, which
+    // Toníkova cesta's was written here from her annotation, at the developer's
+    // request (2026-12-10); the others are hers. A production without one renders a card that does not turn over, which
     // the deck already handles - there is nothing on the back to show.
     blurb: z.string().optional(),
+    // Paragraphs are separated by a blank line.
     annotation: z.string(),
     creditsBefore: z.array(creditRow),
     // Cast as alternation groups: [["a"], ["b", "c"]] renders as "A, B / C".
     // Slugs, not names - names come from the people collection, so the
-    // cross-linking is never maintained by hand.
-    cast: z.array(z.array(personSlug)),
+    // cross-linking is never maintained by hand. A person without a page is
+    // { "name": "..." } instead.
+    cast: z.array(z.array(castMember)),
     creditsAfter: z.array(creditRow),
     // Real fields, not prose inside creditsAfter: the program page renders
     // both beside every date (client, 2026-08-31), and parsing "1 h 15 min,
     // bez přestávky" back out of a credit row is not a data model.
-    // Optional because Hra lásky has no confirmed running time yet.
+    // Optional because Toníkova cesta has no confirmed one yet.
     durationMinutes: z.number().int().positive().optional(),
     ageRating: z.string().optional(),
-    // The mini poster she asks for beside every date. Two of four productions
-    // have one. Until 2026-09-09 the rest rendered a grey blank, on the rule
+    // The mini poster she asks for beside every date. All four productions
+    // have one now. Until 2026-09-09 the rest rendered a grey blank, on the rule
     // that a photo panel is not a substitute for a poster; they now render a
     // photograph under a "Připravujeme" badge instead. The rule it replaced
     // was right about the risk and wrong about the remedy - see
@@ -79,8 +86,8 @@ const productions = defineCollection({
     // All three optional since 2026-09-11: a production that has not opened
     // has no audience rating, nothing quoted about it and no i-divadlo page.
     // That is a real state the schema did not model - it was written when both
-    // productions had been playing for a year - and Toníkova cesta will need
-    // the same. The press block is skipped entirely rather than printing an
+    // productions had been playing for a year - and Toníkova cesta needs the
+    // same. The press block is skipped entirely rather than printing an
     // empty score above a link to nowhere.
     score: z.string().optional(),
     // Quotations from real named people; text is verbatim and case-exact.

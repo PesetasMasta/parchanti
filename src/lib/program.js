@@ -106,9 +106,9 @@ export function monthGrids(dates) {
 // on the site, which is what keeps the second reason honoured: Audience has
 // no page, so nothing of it can arrive this way.
 //
-// withTickets() still serves the hand entries that remain (Toníkova cesta,
-// and any production GoOut does not list yet): a link per date and whether it
-// is on sale, and nothing when GoOut has no match.
+// withTickets() still serves the hand entries that remain (any production
+// GoOut does not list yet): a link per date and whether it is on sale, and
+// nothing when GoOut has no match.
 
 // GoOut sells under the full title, she writes the short one: "Červánky"
 // against "Ale ty červánky jsou stejně nejkrásnější". Comparing loosely is
@@ -232,7 +232,12 @@ function entryFromRow(row, production, handDates) {
 // linger here. One GoOut does not list yet (a premiere not yet on sale) keeps
 // its hand dates, as does anything without a page - which is also why a
 // GoOut event with no page, like Audience, never reaches the site.
-export function schedule(handDates, goout, productions) {
+//
+// `notPublic` is the exception she can make to all of that: { date, slug } of
+// a performance that must not be advertised, such as one played for a school.
+// It matches the whole day rather than the start time, so a time typed
+// differently on GoOut cannot let the performance through.
+export function schedule(handDates, goout, productions, notPublic = []) {
   const fromGoout = new Set();
   const entries = [];
 
@@ -247,6 +252,9 @@ export function schedule(handDates, goout, productions) {
 
   const handKept = withTickets(handDates.filter((entry) => !fromGoout.has(entry.slug)), goout);
 
+  const isPublic = (entry) => !notPublic.some((hidden) => hidden.date === entry.date && hidden.slug === entry.slug);
+
   return [...entries, ...handKept]
+    .filter(isPublic)
     .sort((a, b) => a.date.localeCompare(b.date) || a.time.localeCompare(b.time));
 }

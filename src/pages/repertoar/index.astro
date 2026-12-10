@@ -26,7 +26,7 @@ const datesOf = (slug) => upcomingDates.filter((entry) => entry.slug === slug);
               <ProductionTitle titleLead={production.data.titleLead} titleRest={production.data.titleRest} />
             </a>
           </h2>
-          <p class="production__blurb">{production.data.blurb}</p>
+          {production.data.blurb && <p class="production__blurb">{production.data.blurb}</p>}
           <Playdates dates={datesOf(production.id)} headingLevel={3} />
           <p><a class="link" href={`/repertoar/${production.id}/`}>Více o inscenaci</a></p>
         </article>

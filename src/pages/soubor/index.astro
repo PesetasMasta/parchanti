@@ -24,13 +24,6 @@ const groups = [
     <div class="page__inner">
       <h1 class="display page-heading">Soubor</h1>
 
-      {/* Said once, here, rather than on each blank portrait. The blanks
-          themselves stay silent and aria-hidden. The line disappears by
-          itself once everyone has a photograph. */}
-      {people.filter((person) => !person.data.portrait).length > 0 && (
-        <p class="ensemble__note">Chybějící portréty připravujeme.</p>
-      )}
-
       {groups.map((group) => (
         <>
           <h2 class="ensemble__heading">{group.heading}</h2>
@@ -39,7 +32,7 @@ const groups = [
               <li class="ensemble__person">
                 <a class="ensemble__link" href={`/soubor/${person.id}/`}>
                   {/* The company's own portraits, since 2026-12-10; everyone
-                      without one gets a marked blank rather than a substitute.
+                      without one keeps the drawing rather than a substitute.
                       Two come from elsewhere, added 2026-08-31 on the client's
                       instruction and supplied by her: Roman Zach and Tomáš
                       Turek. Their provenance is not established and no licence
@@ -114,8 +107,8 @@ const groups = [
 
   /* Portrait above the name above the function, in that order. One 4:5 box
      for everybody, the shape of the company's own portraits, so the two older
-     3:4 photographs and the drawn blanks keep the names in a row level.
-     :global because the drawn blank is inserted as raw SVG, which Astro's
+     3:4 photographs and the drawings keep the names in a row level.
+     :global because the drawing is inserted as raw SVG, which Astro's
      scoped styles do not reach. */
   .ensemble :global(.ensemble__portrait) {
     display: block;
@@ -124,13 +117,6 @@ const groups = [
     aspect-ratio: 4 / 5;
     object-fit: cover;
     border-radius: var(--radius-inner);
-  }
-
-  .ensemble__note {
-    max-width: var(--measure);
-    margin: 0 0 1.5rem;
-    font-size: 0.85rem;
-    color: var(--ink);
   }
 
   .ensemble__name { font-size: clamp(1.05rem, 4vw, 1.35rem); line-height: 1.15; overflow-wrap: break-word; }

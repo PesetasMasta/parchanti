@@ -22,6 +22,10 @@ const data = production.data;
 const people = await getCollection('people');
 const nameOf = new Map(people.map((person) => [person.id, person.data.name]));
 
+// The annotation stands in for a missing blurb in the page description, cut at
+// a word rather than in the middle of one.
+const description = data.blurb ?? `${data.annotation.slice(0, 155).replace(/\s+\S*$/, '')}…`;
+
 const title = `${[data.titleLead, data.titleRest].filter(Boolean).join(' ')} — Kolekce Parchant`;
 
 // Running time and age are fields now, not free text inside creditsAfter, so
@@ -36,7 +40,7 @@ const measurements = [
   data.ageRating && { label: 'Přístupnost', text: data.ageRating },
 ].filter(Boolean);
 ---
-<Base title={title} description={data.blurb ?? data.annotation.slice(0, 155)}>
+<Base title={title} description={description}>
   <article class="page">
     <div class="page__inner">
       <h1 class="display page-heading production__title">
@@ -45,7 +49,9 @@ const measurements = [
 
       {data.blurb && <p class="production__blurb">{data.blurb}</p>}
 
-      <p class="prose production__annotation">{data.annotation}</p>
+      <div class="prose production__annotation">
+        {data.annotation.split('\n\n').map((paragraph) => <p>{paragraph}</p>)}
+      </div>
 
       <!-- High on the page on purpose: someone reading about a production is
            usually deciding whether they can go, and the answer to that should
@@ -76,10 +82,12 @@ const measurements = [
           {data.cast.map((group, groupIndex) => (
             <>
               {groupIndex > 0 && ', '}
-              {group.map((slug, slugIndex) => (
+              {group.map((member, memberIndex) => (
                 <>
-                  {slugIndex > 0 && ' / '}
-                  <a class="link" href={`/soubor/${slug}/`}>{nameOf.get(slug)}</a>
+                  {memberIndex > 0 && ' / '}
+                  {typeof member === 'string'
+                    ? <a class="link" href={`/soubor/${member}/`}>{nameOf.get(member)}</a>
+                    : member.name}
                 </>
               ))}
             </>

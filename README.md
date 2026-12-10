@@ -8,11 +8,13 @@ and the photo pipeline.
 ## How this is built
 
 Astro static site. Content lives in schema-validated collections
-(`src/content/`): three productions and fifteen people, with every person
-reference checked against the people list at build time. A production that has
-not opened yet is a real state the schema models — `blurb`, `score` and
-`idivadlo` are optional, because before a premiere there is no rating, nothing
-quoted and no i-divadlo page.
+(`src/content/`): four productions and fifteen people, with every person
+reference checked against the people list at build time. Somebody who performs
+but has no page here is credited as `{ "name": "..." }` and renders as plain
+text. A production that has not opened yet is a real state the schema models —
+`blurb`, `score` and `idivadlo` are optional, because before a premiere there
+is no rating, nothing quoted and no i-divadlo page. The group photographs the
+homepage hero and `/o-nas/` share are listed in `group-photos.json`.
 
     npm install            # once
     npm run dev            # live dev server
@@ -47,8 +49,7 @@ painted version traced into curves and asked for the hand taken out of it. Both
 numbers in it are hers — the P sits 46% of one advance inside the K, and the
 mark stands 35px tall in the bar, which is a curve scaled from that number
 rather than a pin, so it still shrinks on a narrow screen. Her original drawn
-badge is kept in `KPMark.astro` behind `letters={false}` and renders nowhere;
-whether it survives anywhere is her decision, not a cleanup.
+badge was deleted on 2026-12-10, when she said she no longer wants it anywhere.
 
 Palette, as of 2026-09-07: black and white. The green boards the site was built
 from are gone, and so is every colour token they fed. The reason is what is
@@ -77,7 +78,8 @@ subsets each, latin and latin-ext. Ultra and Archivo Black are both retired.
 latin-ext is the requirement that eliminates most display faces: `ě š č ř ž ů ť
 ď ň` live in U+0100–017F and are usually the first glyphs a display font drops.
 `check.mjs` measures whether they actually render rather than trusting the
-subset declaration.
+subset declaration. Archivo stays as the body face, decided 2026-12-10 after a round of
+candidates.
 
 Photos are redrawn by an image model rather than filtered. The previous
 pipeline posterized phone shots to two inks to make amateur capture read as
@@ -179,13 +181,9 @@ is not a typo.
   list, along with Aliska's full billing name. `robots.txt` disallows
   everything until it is confirmed.
 
-## Still her words to write
+## Her words
 
-One thing on the page is still holding space, marked `data-placeholder` in the
-markup so it is greppable: the claim under the logo, empty rather than
-invented. The *O nás* prose arrived 2026-08-31 and shipped the same day.
-
-Everything else is her own text or verbatim from the company's i-divadlo
+The text on the site is her own or verbatim from the company's i-divadlo
 profile — with one reversal. Until 2026-09-02 every slip she wrote stayed on
 the page and `check.mjs` asserted it was still there, so a correction failed
 the build. That flipped: spelling, agreement and punctuation get proofread, and
@@ -194,31 +192,27 @@ slip is what fails now. Her obecná čeština and her rhythm are left alone —
 "s lidma", "v rapovým radiu", the sentence that breaks off at "ale hlavně!" —
 because the voice is most of what the site is selling.
 
-Two words are still hers to answer, because fixing them changes a word and not
-a form: "To se pomohlo" (almost certainly "povedlo") and "Jiří Dlouhý, další
-herci" (which reads like "a další herci"). Both are pinned in `check.mjs` so
-they get corrected deliberately rather than by accident.
+A correction that changes a word rather than a form waits for her. The last two,
+"To se pomohlo" and "Jiří Dlouhý, další herci", she answered on 2026-12-10.
 
-Thirteen of the fifteen people have no photograph. They render a generated
-halftone figure behind milky glass, coloured from their own id so it is stable
-between builds — never a stock headshot, because a stranger's face under a
-named actor is the one thing a placeholder must not look like.
+Maxmilián Kocek and Šimon Lorko have no photograph and keep a drawing for good,
+at her word: a generated halftone figure behind milky glass, coloured by their
+place in the roster so it is stable between builds — never a stock headshot,
+because a stranger's face under a named actor is the one thing it must not look
+like.
+
+A performance that must not be advertised, such as one played for a school, goes
+in `notPublic` in `data/program.json`. It then stays off the site even when
+GoOut lists it.
 
 ## Next
 
 1. Lift the `noindex` at launch — kolekceparchant.cz already serves the site
    from GitHub Pages (DNS at WEDOS). It lives in Base.astro's robots meta and
    the robots.txt that assemble-preview.sh writes.
-2. One date is unanswered and it blocks going public: Toníkova cesta on
-   **22. 10.** is on the site and absent from her September plan. A cancelled
-   date and a line missed while retyping look identical on paper, so it was
-   kept rather than deleted on a guess. Advertising a performance that is not
-   happening is the one error that sends people to a locked door.
-3. Content the client still owes: the claim under the logo, a body face to
-   replace Archivo, posters for two of the four productions, and a blurb,
-   running time and poster for Červánky.
-4. The photographs, due end of September 2026, and the per-actor colours that
-   go with them.
+2. Content the client still owes: the final Hra lásky poster, and the
+   running time and age for Toníkova cesta. Its one-line blurb was written here
+   from her annotation (2026-12-10), so she may want to change it.
 
 The enhancement backlog lives outside this repo, in
 `~/dev/project-manager/projects/parchanti.yaml`.
