@@ -1,9 +1,11 @@
 ---
 // A horizontal browser that follows the finger, opened from a thumbnail
-// (DEV-16, 2026-12-11: option B of three mockups). Swipe sideways for the next
-// slide; a slide with several photos steps through them like a story - tap
-// the photo (the left third goes back), swipe up or down, or tap the bars.
-// Tapping past the last photo goes on to the next slide, as on Instagram.
+// (DEV-16, 2026-12-11: option B of three mockups). Swipe sideways, or scroll
+// sideways on a trackpad, for the next slide; the neighbours wait smaller and
+// dimmer behind the one in front, like the iPhone's app switcher. A slide
+// with several photos steps through them like a story - tap the photo (the
+// left third goes back) or the bars - and tapping past the last photo goes on
+// to the next slide, as on Instagram. Swipe up or down to close.
 //
 //   people - /soubor/: one card per person. It turns over the way the
 //            homepage deck does (src/styles/card-flip.css), to the name, the
@@ -38,6 +40,7 @@ interface Props {
 const { kind, label, slides } = Astro.props;
 ---
 <dialog class="browser" data-browser data-kind={kind} aria-label={label}>
+  <div class="browser__veil" data-browser-veil aria-hidden="true"></div>
   <div class="browser__bar">
     <p class="browser__count display" data-browser-count aria-hidden="true"></p>
     <button class="browser__close" type="button" data-browser-close aria-label="Zavřít">&times;</button>
@@ -152,19 +155,58 @@ const { kind, label, slides } = Astro.props;
     padding: 0;
     border: 0;
     overflow: hidden;
-    background: var(--paper);
+    /* A thin tint of paper over the blurred page (the veil, below), fading
+       as a card is dragged away to close - --browser-fade is set from
+       script. On the dialog itself rather than on the veil, so it is the
+       ground of the bar and the arrows, which check.mjs's contrast check
+       reads. 255 255 255 is --white, the paper. */
+    --ground-rgb: 255 255 255;
+    --tint: 0.55;
+    background: rgb(var(--ground-rgb) / calc(var(--tint) * (1 - var(--browser-fade, 0))));
     color: var(--ink);
   }
 
   .browser[open] { display: grid; grid-template-rows: auto 1fr; }
 
+  /* The page the browser was opened from stays there, blurred (2026-12-11:
+     "would be better to see the soubor site in the back blured"). The blur
+     fades out with the tint as a card is dragged away to close, and the
+     page comes back sharp. Under the bar and the cards, which are not
+     positioned, hence z-index -1. */
+  .browser__veil {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    /* The large viewport, not inset: 0. Safari's toolbar floats over the
+       page, and a veil that stopped at its top edge left the page sharp
+       underneath it (2026-12-11, an iPhone screenshot). */
+    height: 100vh;
+    height: 100lvh;
+    z-index: -1;
+    -webkit-backdrop-filter: blur(16px);
+    backdrop-filter: blur(16px);
+    opacity: calc(1 - var(--browser-fade, 0));
+  }
+
+  /* Without the blur, a thin veil would leave the page legible behind the
+     card and compete with it. */
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .browser { --tint: 0.94; }
+  }
+
+  .browser__bar { opacity: calc(1 - var(--browser-fade, 0)); }
+
   .browser::backdrop { background: transparent; }
 
   .browser[data-kind='photos'] {
     --slide: 100vw;
-    background: var(--ink);
+    --ground-rgb: var(--ink-rgb);
     color: var(--paper);
   }
+
+  /* Photographs want a darker room than portraits on cards. */
+  .browser[data-kind='photos'] { --tint: 0.85; }
 
   .browser__bar {
     display: flex;
@@ -190,37 +232,64 @@ const { kind, label, slides } = Astro.props;
   .browser__close:focus-visible,
   .browser__step:focus-visible { outline: 3px solid currentColor; outline-offset: 2px; }
 
-  /* Horizontal drags belong to the browser; vertical ones stay native, so a
-     long back face still scrolls by touch. */
+  /* Every drag belongs to the browser: sideways moves along the row, up or
+     down closes it. The one exception is a bio too long for its card, below. */
   .browser__viewport {
     position: relative;
     min-height: 0;
     overflow: hidden;
-    touch-action: pan-y;
+    touch-action: none;
+    /* The slides' own z-index orders them among themselves, not over the
+       arrows and the bar. */
+    isolation: isolate;
   }
 
-  .browser__track { display: flex; height: 100%; }
+  /* Every slide fills the viewport, stacked on the others, and its card or
+     photograph is moved sideways on its own - the way the homepage deck moves
+     its cards. The first build slid one long row holding all the cards
+     instead, and Safari on an iPhone drew the cards' contents out of step
+     with their frames mid-swipe: the next person's photo split over the
+     current one (a screen recording, 2026-12-11). Chrome never showed it.
+     Giving the row its own layer did not help; moving each card does. */
+  .browser__track { position: relative; height: 100%; }
 
   .browser__slide {
-    flex: 0 0 var(--slide);
+    position: absolute;
+    inset: 0;
     box-sizing: border-box;
-    height: 100%;
-    padding: 0.5rem 0.4rem 1.5rem;
+    padding: 0.5rem 0 1.5rem;
     display: grid;
     place-items: center;
+    /* The depth the turn is seen from: on an element that does not move,
+       as the deck sets it on the deck rather than on a card. */
+    perspective: 1400px;
+    /* So the card can be sized from the room the slide has: see below. */
+    container-type: size;
   }
+
+  /* Further than a neighbour: nothing to see, so nothing to draw. */
+  .browser__slide[data-far] { visibility: hidden; }
+
+  /* The slides overlap, so only the one in front may take a tap. */
+  .browser__slide[inert] { pointer-events: none; }
 
   /* --- A person's card ---------------------------------------------------- */
 
+  /* As tall as the slide allows and no wider than --slide, in a 0.66
+     ratio: a phone held sideways has the width of a card several times over
+     and the height of half of one, and a card sized from its width ran off
+     the bottom (2026-12-11: "horizontal mobile browsing don't fit the
+     height"). Both sides are given outright, from the slide's own size
+     (cqh). Height plus aspect-ratio left Safari to infer the width, and it
+     centred the card as if it were narrower than it drew it - off to the
+     right (an iPhone screenshot, the same evening). */
   .browser__card {
     position: relative;
-    width: 100%;
-    aspect-ratio: 0.66;
-    max-height: 100%;
-    /* The depth the turn is seen from; the deck sets the same on itself. */
-    perspective: 1400px;
+    width: min(var(--slide), calc(100cqh * 0.66));
+    height: min(100cqh, calc(var(--slide) / 0.66));
     user-select: none;
   }
+
 
   /* The repertoire card's skin: paper, the 3px ink rule, the card radius. */
   .browser__face {
@@ -260,7 +329,11 @@ const { kind, label, slides } = Astro.props;
   }
 
   /* Scrolls inside the card rather than pushing the foot off it. */
-  .browser__bio { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
+  .browser__bio { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+
+  /* A bio that overflows its card scrolls under the finger instead of
+     closing the browser; data-scrolls is set from script, by measuring. */
+  .browser__bio[data-scrolls] { touch-action: pan-y; }
 
   .browser__bio p { margin: 0.5rem 0 0; font-size: 0.95rem; text-wrap: pretty; }
 
@@ -269,8 +342,6 @@ const { kind, label, slides } = Astro.props;
   .browser__stack {
     position: relative;
     min-height: 0;
-    /* Vertical swipes here step the photos, so nothing else may claim them. */
-    touch-action: none;
   }
 
   .browser__stack img,
@@ -377,6 +448,16 @@ const { kind, label, slides } = Astro.props;
     white-space: nowrap;
   }
 
+  /* A phone on its side: every line of furniture costs a card height.
+     Last in the sheet, so it wins over the rules it narrows. */
+  @media (max-height: 30rem) {
+    .browser__bar { padding-block: 0.15rem 0; }
+    .browser__slide { padding-block: 0.25rem 0.75rem; }
+    .browser__face { padding: 0.75rem; gap: 0.4rem; }
+    .browser__name { font-size: 1.05rem; }
+    .browser__role { font-size: 0.6rem; }
+  }
+
   /* Reduced motion: global.css removes every transition, so the turn and the
      photo change already snap; the slide change is set from script below. */
 </style>
@@ -394,6 +475,7 @@ const { kind, label, slides } = Astro.props;
     const live = dialog.querySelector('[data-browser-live]');
     const prevButton = dialog.querySelector('[data-browser-prev]');
     const nextButton = dialog.querySelector('[data-browser-next]');
+    const veil = dialog.querySelector('[data-browser-veil]');
     const calm = matchMedia('(prefers-reduced-motion: reduce)');
 
     let current = 0;
@@ -402,14 +484,54 @@ const { kind, label, slides } = Astro.props;
     const cardOf = (slide) => slide.querySelector('.deck__card');
     const photosOf = (slide) => [...slide.querySelectorAll('[data-photo]')];
     const activePhoto = (slide) => Math.max(0, photosOf(slide).findIndex((photo) => photo.hasAttribute('data-active')));
-    const slideWidth = () => slides[0].getBoundingClientRect().width;
+    // What moves on each slide: the card, or the photograph.
+    const movers = slides.map((slide) => slide.firstElementChild);
+    const people = dialog.dataset.kind === 'people';
+    // A neighbour, as on the iPhone's app switcher: smaller, dimmer, and
+    // tucked partly behind the card in front.
+    const RECEDE = 0.14;
+    const DIM = 0.35;
+    // One step along the row. A person's card steps less than its own width,
+    // so the smaller neighbour tucks under it; a photograph fills the screen
+    // and steps a whole width plus a gap.
+    const slideWidth = () => (people ? movers[current].offsetWidth * 0.86 : movers[current].offsetWidth + 12);
 
-    // Where the track sits: the current slide centred, plus however far the
-    // finger has dragged it.
-    const place = (dx = 0, animate = false) => {
-      const offset = (viewport.clientWidth - slideWidth()) / 2 - current * slideWidth() + dx;
-      track.style.transition = animate && !calm.matches ? 'transform 340ms cubic-bezier(0.22, 1, 0.36, 1)' : 'none';
-      track.style.transform = `translateX(${offset}px)`;
+    // Each card sits its own number of steps from the one in front, plus
+    // however far the finger has dragged the row (dx). The nearer the middle,
+    // the larger, brighter and higher it is. dy is a drag up or down on the
+    // card in front, which carries it off and fades the ground to close.
+    // Only the one in front and its two neighbours are drawn.
+    const place = (dx = 0, animate = false, dy = 0) => {
+      const step = slideWidth();
+      const easing = 'cubic-bezier(0.22, 1, 0.36, 1)';
+      const transition = animate && !calm.matches ? `transform 340ms ${easing}, opacity 340ms ${easing}` : 'none';
+      const away = Math.min(Math.abs(dy) / 320, 1);
+      dialog.style.setProperty('--browser-fade', String(away));
+      // As many neighbours as the screen has room for: one a side on a phone
+      // held upright, more on a wide screen or a phone on its side.
+      const reach = Math.max(1, Math.ceil(viewport.clientWidth / 2 / step));
+      movers.forEach((mover, index) => {
+        const distance = index - current;
+        const position = distance + dx / step;
+        const depth = Math.min(Math.abs(position), 1);
+        // Further out than the first neighbour, a little further back again.
+        const beyond = Math.min(Math.max(Math.abs(position) - 1, 0), 2);
+        const front = index === current;
+        const scale = (1 - RECEDE * depth - 0.05 * beyond) * (front ? 1 - 0.25 * away : 1);
+        slides[index].toggleAttribute('data-far', Math.abs(distance) > reach);
+        slides[index].style.zIndex = String(10 - Math.round(Math.abs(position) * 2));
+        mover.style.transition = transition;
+        mover.style.transform = `translate(${position * step}px, ${front ? dy : 0}px) scale(${scale})`;
+        mover.style.opacity = String((1 - DIM * depth - 0.2 * beyond) * (front ? 1 : 1 - away));
+      });
+    };
+
+    // Which bios are too long for their card, and so scroll rather than
+    // close the browser when dragged up or down.
+    const measureBios = () => {
+      for (const bio of dialog.querySelectorAll('.browser__bio')) {
+        bio.toggleAttribute('data-scrolls', bio.scrollHeight > bio.clientHeight + 1);
+      }
     };
 
     const show = (index, animate = true) => {
@@ -417,6 +539,9 @@ const { kind, label, slides } = Astro.props;
       // A card left behind turns face up again, as a dealt card does on the
       // deck: it is a portrait in a row, not a page someone left open.
       if (next !== current && cardOf(slides[current])) turn(cardOf(slides[current]), false);
+      // Only a step to a neighbour (or a spring back) is animated; a longer
+      // jump (Home, End) would sweep every card in between across the screen.
+      animate = animate && Math.abs(next - current) <= 1;
       current = next;
       // Only the slide in front is offered to the tab key and a screen
       // reader; the neighbours peeking in are scenery.
@@ -469,6 +594,7 @@ const { kind, label, slides } = Astro.props;
       current = index;
       show(index, false);
       setPhoto(slides[index], photo, { announce: false });
+      measureBios();
       // The phone's back gesture closes the browser instead of leaving the
       // page. The address does not change: each person's own page is the
       // link to share.
@@ -482,6 +608,9 @@ const { kind, label, slides } = Astro.props;
       const slide = slides[current];
       if (cardOf(slide)) turn(cardOf(slide), false);
       dialog.close();
+      dialog.style.removeProperty('--browser-fade');
+      veil.style.removeProperty('transition');
+      dialog.style.removeProperty('transition');
       document.documentElement.classList.remove('browser-open');
       if (pushed && !fromHistory) history.back();
       pushed = false;
@@ -517,17 +646,36 @@ const { kind, label, slides } = Astro.props;
     let start = null;
     let axis = null;
     let dragged = false;
+    let leaving = false;
     let lastX = 0;
+    let lastY = 0;
     let lastTime = 0;
     let velocity = 0;
+    let velocityY = 0;
+
+    // Off the screen the way it was pushed, and the browser closes behind it.
+    const dismiss = (direction) => {
+      if (calm.matches) { close(); return; }
+      leaving = true;
+      const mover = movers[current];
+      veil.style.transition = 'opacity 220ms ease-in';
+      dialog.style.transition = 'background-color 220ms ease-in';
+      dialog.style.setProperty('--browser-fade', '1');
+      mover.style.transition = 'transform 220ms ease-in, opacity 220ms ease-in';
+      mover.style.transform = `translate(0, ${direction * window.innerHeight}px) scale(0.75)`;
+      mover.style.opacity = '0';
+      setTimeout(() => { leaving = false; close(); }, 220);
+    };
 
     viewport.addEventListener('pointerdown', (event) => {
-      if (event.pointerType === 'mouse' && event.button !== 0) return;
-      start = { x: event.clientX, y: event.clientY, inPhotos: event.target.closest('[data-photos]') };
+      if (leaving || (event.pointerType === 'mouse' && event.button !== 0)) return;
+      start = { x: event.clientX, y: event.clientY, inScroller: Boolean(event.target.closest('.browser__bio[data-scrolls]')) };
       axis = null;
       dragged = false;
       velocity = 0;
+      velocityY = 0;
       lastX = event.clientX;
+      lastY = event.clientY;
       lastTime = event.timeStamp;
     });
 
@@ -538,36 +686,44 @@ const { kind, label, slides } = Astro.props;
       if (!axis) {
         if (Math.abs(dx) < 6 && Math.abs(dy) < 6) return;
         axis = Math.abs(dx) >= Math.abs(dy) ? 'x' : 'y';
-        // A vertical drag outside the photos is a scroll: let it go.
-        if (axis === 'y' && !start.inPhotos) { start = null; return; }
+        // Up or down in a bio that scrolls is reading it: let it go.
+        if (axis === 'y' && start.inScroller) { start = null; return; }
         dragged = true;
         // Captured only once a real drag starts, so a tap still lands on the
         // link or button under it.
         try { viewport.setPointerCapture(event.pointerId); } catch { /* pointer already gone */ }
       }
-      if (axis !== 'x') return;
+      const elapsed = Math.max(1, event.timeStamp - lastTime);
+      velocity = (event.clientX - lastX) / elapsed;
+      velocityY = (event.clientY - lastY) / elapsed;
+      lastX = event.clientX;
+      lastY = event.clientY;
+      lastTime = event.timeStamp;
+      if (axis === 'y') {
+        place(0, false, dy);
+        return;
+      }
       // Past either end the row gives a little and springs back.
       const pastEnd = (current === 0 && dx > 0) || (current === slides.length - 1 && dx < 0);
       place(pastEnd ? dx / 3 : dx);
-      velocity = (event.clientX - lastX) / Math.max(1, event.timeStamp - lastTime);
-      lastX = event.clientX;
-      lastTime = event.timeStamp;
     });
 
     viewport.addEventListener('pointerup', (event) => {
       if (!start) return;
       const dx = event.clientX - start.x;
       const dy = event.clientY - start.y;
-      const { inPhotos } = start;
       start = null;
+      // A short quick flick counts as much as a long slow drag.
+      const recent = event.timeStamp - lastTime < 100;
       if (axis === 'x') {
-        // A short quick flick counts as much as a long slow drag.
-        const flick = event.timeStamp - lastTime < 100 && Math.abs(velocity) > 0.4 && Math.abs(dx) > 12;
+        const flick = recent && Math.abs(velocity) > 0.4 && Math.abs(dx) > 12;
         const far = Math.abs(dx) > slideWidth() * 0.22;
         if (far || flick) show(current + (dx < 0 ? 1 : -1));
         else place(0, true);
-      } else if (axis === 'y' && inPhotos && Math.abs(dy) > 30) {
-        setPhoto(slides[current], activePhoto(slides[current]) + (dy < 0 ? 1 : -1));
+      } else if (axis === 'y') {
+        const flick = recent && Math.abs(velocityY) > 0.5 && Math.abs(dy) > 20;
+        if (Math.abs(dy) > 110 || flick) dismiss(dy > 0 ? 1 : -1);
+        else place(0, true);
       }
     });
 
@@ -638,6 +794,43 @@ const { kind, label, slides } = Astro.props;
       action();
     });
 
-    window.addEventListener('resize', () => { if (dialog.open) place(); });
+    // --- A trackpad ---------------------------------------------------------
+
+    // Two fingers sideways move the row with them, as a drag does. One
+    // gesture moves one card: once it has stepped, the rest of the gesture -
+    // including the momentum the trackpad keeps sending after the fingers
+    // lift - is ignored until it has been quiet for a moment.
+    let wheelDx = 0;
+    let wheelSpent = false;
+    let wheelQuiet = null;
+
+    viewport.addEventListener('wheel', (event) => {
+      if (Math.abs(event.deltaX) <= Math.abs(event.deltaY)) return;
+      event.preventDefault();
+      clearTimeout(wheelQuiet);
+      wheelQuiet = setTimeout(() => {
+        if (!wheelSpent && wheelDx) place(0, true);
+        wheelDx = 0;
+        wheelSpent = false;
+      }, 180);
+      if (wheelSpent || leaving) return;
+      wheelDx -= event.deltaX * (event.deltaMode === 1 ? 16 : 1);
+      if (Math.abs(wheelDx) > slideWidth() * 0.25) {
+        const target = current + (wheelDx < 0 ? 1 : -1);
+        wheelSpent = true;
+        wheelDx = 0;
+        if (target >= 0 && target < slides.length) show(target);
+        else place(0, true);
+        return;
+      }
+      const pastEnd = (current === 0 && wheelDx > 0) || (current === slides.length - 1 && wheelDx < 0);
+      place(pastEnd ? wheelDx / 3 : wheelDx);
+    }, { passive: false });
+
+    window.addEventListener('resize', () => {
+      if (!dialog.open) return;
+      place();
+      measureBios();
+    });
   }
 </script>

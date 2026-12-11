@@ -2238,10 +2238,10 @@ try {
       await cdp('Input.dispatchKeyEvent', { type: 'keyUp', key, code: key, windowsVirtualKeyCode: code });
       await pause(450);
     };
-    const swipe = async (cdp, { x, y }, dx) => {
+    const swipe = async (cdp, { x, y }, dx, dy = 0) => {
       await cdp('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
       for (let step = 1; step <= 12; step += 1) {
-        await cdp('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x + (dx * step) / 12, y }] });
+        await cdp('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x + (dx * step) / 12, y: y + (dy * step) / 12 }] });
         await pause(16);
       }
       await cdp('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
@@ -2257,10 +2257,14 @@ try {
         photo: slide ? [...slide.querySelectorAll('[data-photo]')].findIndex((img) => img.hasAttribute('data-active')) : null,
         flipped: Boolean(slide?.querySelector('[data-flipped]')),
         backLink: slide?.querySelector('.deck__face--back:not([inert]) a')?.getAttribute('href') ?? null,
+        // The face turned away is hidden outright, so nothing on it (the
+        // story bars) can show through the other side in Safari.
+        hiddenAway: slide ? [...slide.querySelectorAll('.deck__face[inert]')].every((face) => getComputedStyle(face).visibility === 'hidden') : null,
         focusInside: dialog.contains(document.activeElement),
         focus: { opens: document.activeElement.dataset.browserOpen ?? null, photo: document.activeElement.dataset.browserPhoto ?? null },
         locked: document.documentElement.classList.contains('browser-open'),
-        track: dialog.querySelector('[data-browser-track]').style.transition,
+        // Each card moves on its own; under reduced motion none may animate.
+        track: [...new Set([...dialog.querySelectorAll('.browser__slide')].map((slide) => slide.firstElementChild.style.transition))].join(' | '),
       };
     })()`;
 
@@ -2288,6 +2292,23 @@ try {
               : !s.locked ? 'the page under it still scrolls'
                 : !s.focusInside ? 'focus stayed outside the browser' : null);
 
+        // The neighbours wait behind, as on the iPhone's app switcher:
+        // smaller, dimmer and lower in the stack than the card in front.
+        const depth = await evaluate(`(() => {
+          const slides = [...document.querySelectorAll('[data-browser] .browser__slide')];
+          const front = slides.findIndex((slide) => !slide.inert);
+          const read = (slide) => ({
+            scale: new DOMMatrix(getComputedStyle(slide.firstElementChild).transform).a,
+            opacity: Number(getComputedStyle(slide.firstElementChild).opacity),
+            z: Number(slide.style.zIndex),
+          });
+          return { front: read(slides[front]), next: read(slides[front + 1]) };
+        })()`);
+        report('[390px /soubor/] the next card waits smaller and dimmer behind the one in front',
+          depth.next.scale >= depth.front.scale ? `the next card is at scale ${depth.next.scale}, the front one at ${depth.front.scale}`
+            : depth.next.opacity >= depth.front.opacity ? `the next card is as bright as the front one (${depth.next.opacity})`
+              : depth.next.z >= depth.front.z ? 'the next card is stacked above the one in front' : null);
+
         const viewport = await centreOf(evaluate, '[data-browser-viewport]');
         await swipe(cdp, viewport, -170);
         s = await evaluate(state);
@@ -2309,7 +2330,8 @@ try {
         s = await evaluate(state);
         report('[390px /soubor/] the card turns over to a link to their own page',
           !s.flipped ? 'the card did not turn'
-            : s.backLink !== `/soubor/${first[2].id}/` ? `the back links to ${s.backLink}` : null);
+            : s.backLink !== `/soubor/${first[2].id}/` ? `the back links to ${s.backLink}`
+              : !s.hiddenAway ? 'the front is still visible behind the back, so its story bars can show through' : null);
 
         await press(cdp, 'Escape');
         s = await evaluate(state);
@@ -2317,6 +2339,30 @@ try {
           s.open ? 'the browser is still open'
             : s.locked ? 'the page is still locked'
               : s.focus.opens !== first[2].id ? `focus is on ${JSON.stringify(s.focus)}, expected ${first[2].id}'s portrait` : null);
+
+        // Dragged down off the screen, the card closes the browser.
+        await evaluate(`document.querySelector('[data-browser-open="${first[0].id}"]').scrollIntoView({ block: 'center' })`);
+        await tap(cdp, await centreOf(evaluate, `[data-browser-open="${first[0].id}"] img`));
+        await swipe(cdp, await centreOf(evaluate, '[data-browser-viewport]'), 0, 220);
+        s = await evaluate(state);
+        report('[390px /soubor/] a drag down closes the browser and focus returns to the portrait',
+          s.open ? 'the browser is still open after the drag'
+            : s.focus.opens !== first[0].id ? `focus is on ${JSON.stringify(s.focus)}, expected ${first[0].id}'s portrait` : null);
+      }));
+
+      // A trackpad: two fingers sideways move one card per gesture, however
+      // many wheel events the gesture and its momentum send.
+      await visit(`http://127.0.0.1:${PORT}/soubor/`, { width: 1280, height: 800, mobile: false }, guarded('[1280px /soubor/] photo browser', async (evaluate, screenshot, cdp) => {
+        await evaluate(`document.querySelector('[data-browser-open]').click()`);
+        await pause(300);
+        for (let event = 0; event < 30; event += 1) {
+          await cdp('Input.dispatchMouseEvent', { type: 'mouseWheel', x: 640, y: 400, deltaX: 14, deltaY: 0 });
+          await pause(12);
+        }
+        await pause(500);
+        const s = await evaluate(state);
+        report('[1280px /soubor/] one sideways trackpad gesture moves one card',
+          s.count !== `2 / ${people.length}` ? `after one gesture the browser shows ${s.count}` : null);
       }));
 
       await visit(`http://127.0.0.1:${PORT}/fotky/`, { width: 390, height: 844 }, guarded('[390px /fotky/] photo browser', async (evaluate, screenshot, cdp) => {

@@ -35,6 +35,18 @@
 
 .deck__face--back { transform: rotateY(180deg); }
 
+/* The face turned away is hidden outright, not only by backface-visibility.
+   Safari leaves a positioned layer inside a face out of that rule and draws
+   it through the other side: the photo browser's story bars showed over the
+   bio on an iPhone (2026-12-11), and the deck's "Připravujeme" badge is the
+   same kind of layer. faces() in card-flip.js marks the face turned away
+   inert; it goes at 68ms, the moment the turn passes 90 degrees on this
+   easing, when it is edge-on and there is nothing of it to see. The face
+   coming round shows at once. */
+.deck__face { transition: visibility 0s; }
+
+.deck__face[inert] { visibility: hidden; transition: visibility 0s linear 68ms; }
+
 /* Quieter than the deal buttons under the deck: turning a card over is a
    smaller act than dealing the next one, and it should not compete with
    the link beside it. */
