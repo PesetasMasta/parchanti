@@ -9,11 +9,12 @@
 //   node scripts/check.mjs
 
 import { execFileSync } from 'node:child_process';
-import { readdirSync, statSync, readFileSync } from 'node:fs';
+import { readdirSync, statSync, readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { staticServer } from './serve.mjs';
 import { withBrowser } from './lib/browser.mjs';
 import { displayWhen, czechDate, upcoming, todayISO, schedule } from '../src/lib/program.js';
+import { shortBio } from '../src/lib/short-bio.js';
 
 const DIST = new URL('../dist', import.meta.url).pathname;
 const PORT = 4517;
@@ -396,8 +397,11 @@ generic(
   (length) => (length >= 40 ? null : `main text is ${length} chars — social scrapers never run JS, so thin markup previews blank`),
 );
 
+// A link to a file - the /fotky/ thumbnails link to the photograph itself,
+// for when the browser's script does not run - resolves if the build holds
+// that file. A route has to be one the suite expects.
 generic(
-  'every internal link resolves to a generated route',
+  'every internal link resolves to a generated route or a built file',
   `JSON.stringify([...document.querySelectorAll('a[href^="/"]')]
      .map((a) => a.getAttribute('href').split('#')[0]))`,
   (raw) => {
@@ -405,7 +409,9 @@ generic(
     const known = new Set(EXPECTED_ROUTES);
     const dead = [...new Set(hrefs)].filter((href) => {
       const normalised = href.endsWith('/') || href.includes('.') ? href : `${href}/`;
-      return !known.has(normalised);
+      if (known.has(normalised)) return false;
+      const isFile = /\.[a-z0-9]+$/i.test(href) && !href.endsWith('.html');
+      return !(isFile && existsSync(join(DIST, decodeURIComponent(href))));
     });
     return dead.length ? `dead internal links: ${dead.join(' ')}` : null;
   },
@@ -1754,6 +1760,89 @@ onPage('/404.html',
   },
 );
 
+// --- The photo browser (DEV-16): what it holds, read from the built page.
+// How it behaves under a finger and a keyboard is checked further down, in
+// its own visits, because that needs real input.
+
+onPage('/soubor/',
+  'photo browser: every portrait opens its own card, whose back links to their page',
+  `JSON.stringify({
+    openers: [...document.querySelectorAll('.ensemble__link')].map((link) => ({
+      href: link.getAttribute('href'),
+      opens: link.dataset.browserOpen,
+    })),
+    slides: [...document.querySelectorAll('[data-browser] .browser__slide')].map((slide) => ({
+      key: slide.dataset.key,
+      photos: [...slide.querySelectorAll('[data-photo]')].map((img) => img.getAttribute('src')),
+      drawn: Boolean(slide.querySelector('svg')),
+      back: slide.querySelector('.deck__face--back a')?.getAttribute('href'),
+      bio: slide.querySelector('.browser__bio')?.textContent.trim() || null,
+      turns: slide.querySelectorAll('.deck__face [data-flip]').length,
+    })),
+    ids: [...document.querySelectorAll('[id]')].map((element) => element.id),
+  })`,
+  (raw) => {
+    const r = JSON.parse(raw);
+    // Page order: the soubor in her numbering, then the guests.
+    const ordered = ['soubor', 'host'].flatMap((group) => people
+      .filter((person) => person.group === group)
+      .sort((a, b) => a.order - b.order));
+    const wrongOpener = r.openers.find((opener) => opener.href !== `/soubor/${opener.opens}/`);
+    if (wrongOpener) return `a portrait links to ${wrongOpener.href} but opens ${wrongOpener.opens}`;
+    const keys = r.slides.map((slide) => slide.key);
+    const expectedKeys = ordered.map((person) => person.id);
+    if (JSON.stringify(keys) !== JSON.stringify(expectedKeys)) return `the browser runs ${keys.join(', ')}, expected ${expectedKeys.join(', ')}`;
+    for (const [index, slide] of r.slides.entries()) {
+      const person = ordered[index];
+      const photos = [person.portrait, ...(person.morePhotos ?? [])].filter(Boolean).map((photo) => photo.src);
+      if (JSON.stringify(slide.photos) !== JSON.stringify(photos)) return `${person.id}'s card shows ${slide.photos.join(', ') || 'no photos'}, expected ${photos.join(', ') || 'the drawing'}`;
+      if (!photos.length && !slide.drawn) return `${person.id} has no photo and no drawing either`;
+      if (slide.back !== `/soubor/${person.id}/`) return `${person.id}'s card links to ${slide.back}, not to their own page`;
+      if (slide.bio !== (shortBio(person.bio) ?? null)) return `${person.id}'s card says ${JSON.stringify(slide.bio)}, expected the short bio`;
+      if (slide.turns !== 2) return `${person.id}'s card has ${slide.turns} turn buttons, expected one on each face`;
+    }
+    const duplicated = r.ids.filter((id, index) => r.ids.indexOf(id) !== index);
+    if (duplicated.length) return `duplicate ids: ${[...new Set(duplicated)].join(', ')}`;
+    return null;
+  },
+);
+
+onPage('/fotky/',
+  'photo browser: one slide per production, every thumbnail opens its own photo',
+  `JSON.stringify({
+    thumbnails: [...document.querySelectorAll('.gallery__item')].map((link) => ({
+      src: link.querySelector('img').getAttribute('src'),
+      href: link.getAttribute('href'),
+      opens: link.dataset.browserOpen,
+      photo: Number(link.dataset.browserPhoto),
+    })),
+    slides: [...document.querySelectorAll('[data-browser] .browser__slide')].map((slide) => ({
+      key: slide.dataset.key,
+      photos: [...slide.querySelectorAll('[data-photo]')].map((img) => img.getAttribute('src')),
+      caption: slide.querySelector('figcaption')?.textContent.trim(),
+      turns: slide.querySelectorAll('[data-flip]').length,
+    })),
+  })`,
+  (raw) => {
+    const r = JSON.parse(raw);
+    const shown = productions.filter((production) => production.photos.length > 0);
+    const keys = r.slides.map((slide) => slide.key);
+    if (JSON.stringify(keys) !== JSON.stringify(shown.map((production) => production.slug))) return `the browser runs ${keys.join(', ')}`;
+    for (const [index, slide] of r.slides.entries()) {
+      const production = shown[index];
+      if (JSON.stringify(slide.photos) !== JSON.stringify(production.photos.map((photo) => photo.src))) return `${production.slug}'s slide does not hold its own photos in order`;
+      if (!slide.caption) return `${production.slug}'s slide has no caption`;
+      if (slide.turns) return `${production.slug}'s slide turns over, and a photograph has nothing on its back`;
+    }
+    for (const thumbnail of r.thumbnails) {
+      const slide = r.slides.find((entry) => entry.key === thumbnail.opens);
+      if (!slide || slide.photos[thumbnail.photo] !== thumbnail.src) return `the thumbnail of ${thumbnail.src} opens a different photo`;
+      if (thumbnail.href !== thumbnail.src) return `the thumbnail of ${thumbnail.src} links to ${thumbnail.href} without script`;
+    }
+    return null;
+  },
+);
+
 // Generic from here on: declared image intrinsics must match the real files.
 // The scroll page shipped with all four images declaring wrong dimensions;
 // this makes that class of error fail loudly on every page.
@@ -2121,6 +2210,152 @@ try {
       if (wrong.length) failures.push(label);
     });
   });
+
+  // The photo browser (DEV-16), driven with real input over DevTools: a tap,
+  // a touch drag, keys pressed rather than events built in the page. That is
+  // the difference between testing the browser and testing its handlers -
+  // a synthetic Escape, for one, never reaches the dialog at all.
+  {
+    const KEYS = { Escape: 27, ArrowRight: 39, ArrowLeft: 37, ArrowDown: 40 };
+    const report = (label, problem) => {
+      console.log(`${problem ? 'FAIL' : 'pass'}  ${label}${problem ? ` — ${problem}` : ''}`);
+      if (problem) failures.push(label);
+    };
+    const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+    const centreOf = (evaluate, selector) => evaluate(`(() => {
+      const box = document.querySelector(${JSON.stringify(selector)}).getBoundingClientRect();
+      return { x: box.left + box.width / 2, y: box.top + box.height / 2, left: box.left, width: box.width };
+    })()`);
+    const tap = async (cdp, { x, y }) => {
+      for (const type of ['mousePressed', 'mouseReleased']) {
+        await cdp('Input.dispatchMouseEvent', { type, x, y, button: 'left', clickCount: 1 });
+      }
+      await pause(450);
+    };
+    const press = async (cdp, key) => {
+      const code = KEYS[key];
+      await cdp('Input.dispatchKeyEvent', { type: 'rawKeyDown', key, code: key, windowsVirtualKeyCode: code });
+      await cdp('Input.dispatchKeyEvent', { type: 'keyUp', key, code: key, windowsVirtualKeyCode: code });
+      await pause(450);
+    };
+    const swipe = async (cdp, { x, y }, dx) => {
+      await cdp('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+      for (let step = 1; step <= 12; step += 1) {
+        await cdp('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x + (dx * step) / 12, y }] });
+        await pause(16);
+      }
+      await cdp('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+      await pause(450);
+    };
+    const state = `(() => {
+      const dialog = document.querySelector('[data-browser]');
+      const slide = dialog.querySelector('.browser__slide:not([inert])');
+      return {
+        open: dialog.open,
+        key: slide?.dataset.key,
+        count: dialog.querySelector('[data-browser-count]').textContent,
+        photo: slide ? [...slide.querySelectorAll('[data-photo]')].findIndex((img) => img.hasAttribute('data-active')) : null,
+        flipped: Boolean(slide?.querySelector('[data-flipped]')),
+        backLink: slide?.querySelector('.deck__face--back:not([inert]) a')?.getAttribute('href') ?? null,
+        focusInside: dialog.contains(document.activeElement),
+        focus: { opens: document.activeElement.dataset.browserOpen ?? null, photo: document.activeElement.dataset.browserPhoto ?? null },
+        locked: document.documentElement.classList.contains('browser-open'),
+        track: dialog.querySelector('[data-browser-track]').style.transition,
+      };
+    })()`;
+
+    // A step that throws - no browser on the page, an element missing - is a
+    // failure to report, not a reason to stop the rest of the suite.
+    const guarded = (label, body) => async (...args) => {
+      try {
+        await body(...args);
+      } catch (error) {
+        report(label, `could not be driven: ${error.message}`);
+      }
+    };
+
+    await withBrowser(async (visit) => {
+      await visit(`http://127.0.0.1:${PORT}/soubor/`, { width: 390, height: 844 }, guarded('[390px /soubor/] photo browser', async (evaluate, screenshot, cdp) => {
+        await cdp('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 });
+        const first = people.filter((person) => person.group === 'soubor').sort((a, b) => a.order - b.order);
+
+        await evaluate(`document.querySelector('[data-browser-open="${first[0].id}"]').scrollIntoView({ block: 'center' })`);
+        await tap(cdp, await centreOf(evaluate, `[data-browser-open="${first[0].id}"] img`));
+        let s = await evaluate(state);
+        report('[390px /soubor/] a portrait opens the browser at that person',
+          !s.open ? 'the browser did not open'
+            : s.key !== first[0].id ? `it opened at ${s.key}`
+              : !s.locked ? 'the page under it still scrolls'
+                : !s.focusInside ? 'focus stayed outside the browser' : null);
+
+        const viewport = await centreOf(evaluate, '[data-browser-viewport]');
+        await swipe(cdp, viewport, -170);
+        s = await evaluate(state);
+        report('[390px /soubor/] a touch drag to the left brings the next person',
+          s.key !== first[1].id ? `after the drag ${s.key} is in front, expected ${first[1].id}` : null);
+
+        const photos = await centreOf(evaluate, '.browser__slide:not([inert]) [data-photos]');
+        await tap(cdp, { x: photos.left + photos.width * 0.8, y: photos.y });
+        s = await evaluate(state);
+        report('[390px /soubor/] a tap on the photo shows that person\'s next photo',
+          s.photo !== 1 ? `photo ${s.photo} is showing, expected 1` : null);
+
+        await press(cdp, 'ArrowRight');
+        s = await evaluate(state);
+        report('[390px /soubor/] the right arrow key brings the next person',
+          s.key !== first[2].id ? `${s.key} is in front, expected ${first[2].id}` : null);
+
+        await tap(cdp, await centreOf(evaluate, '.browser__slide:not([inert]) .deck__face:not([inert]) [data-flip]'));
+        s = await evaluate(state);
+        report('[390px /soubor/] the card turns over to a link to their own page',
+          !s.flipped ? 'the card did not turn'
+            : s.backLink !== `/soubor/${first[2].id}/` ? `the back links to ${s.backLink}` : null);
+
+        await press(cdp, 'Escape');
+        s = await evaluate(state);
+        report('[390px /soubor/] Escape closes the browser and focus returns to the last person\'s portrait',
+          s.open ? 'the browser is still open'
+            : s.locked ? 'the page is still locked'
+              : s.focus.opens !== first[2].id ? `focus is on ${JSON.stringify(s.focus)}, expected ${first[2].id}'s portrait` : null);
+      }));
+
+      await visit(`http://127.0.0.1:${PORT}/fotky/`, { width: 390, height: 844 }, guarded('[390px /fotky/] photo browser', async (evaluate, screenshot, cdp) => {
+        const shown = productions.filter((production) => production.photos.length > 0);
+        const selector = `[data-browser-open="${shown[0].slug}"][data-browser-photo="2"]`;
+        await evaluate(`document.querySelector('${selector}').scrollIntoView({ block: 'center' })`);
+        await tap(cdp, await centreOf(evaluate, selector));
+        let s = await evaluate(state);
+        report('[390px /fotky/] a thumbnail opens the browser at that photograph',
+          !s.open || s.key !== shown[0].slug || s.photo !== 2 ? `opened ${JSON.stringify({ open: s.open, key: s.key, photo: s.photo })}` : null);
+
+        await press(cdp, 'ArrowDown');
+        await press(cdp, 'Escape');
+        s = await evaluate(state);
+        report('[390px /fotky/] Escape closes it and focus returns to the photo last shown',
+          s.open ? 'the browser is still open'
+            : s.focus.opens !== shown[0].slug || s.focus.photo !== '3' ? `focus is on ${JSON.stringify(s.focus)}, expected the fourth thumbnail` : null);
+      }));
+
+      // Reduced motion: the row, the turn and the photo change all snap.
+      await visit(`http://127.0.0.1:${PORT}/soubor/`, { width: 390, height: 844, reducedMotion: true }, guarded('[reduced-motion /soubor/] photo browser', async (evaluate, screenshot, cdp) => {
+        await evaluate(`document.querySelector('[data-browser-open]').click()`);
+        await pause(200);
+        await press(cdp, 'ArrowRight');
+        const s = await evaluate(state);
+        const durations = await evaluate(`(() => {
+          const slide = document.querySelector('.browser__slide:not([inert])');
+          return {
+            turn: getComputedStyle(slide.querySelector('.deck__flip')).transitionDuration,
+            photo: getComputedStyle(slide.querySelector('[data-photos] img') ?? slide).transitionDuration,
+          };
+        })()`);
+        report('[reduced-motion /soubor/] the browser snaps: no slide, turn or photo animation',
+          s.track !== 'none' ? `the row moves with ${s.track}`
+            : !/^0s(, 0s)*$/.test(durations.turn) ? `the card turns over ${durations.turn}`
+              : !/^0s(, 0s)*$/.test(durations.photo) ? `the photo fades over ${durations.photo}` : null);
+      }));
+    });
+  }
 
 } finally {
   server.close();

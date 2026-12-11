@@ -127,8 +127,9 @@ const people = defineCollection({
     // Still optional: the company's own portraits arrived 2026-12-10 for
     // eleven people, and whoever has none gets a drawn placeholder.
     portrait: picture.optional(),
-    // The rest of that person's portraits, shown only on their own page
-    // (client, 2026-12-06).
+    // The rest of that person's portraits: on their own page (client,
+    // 2026-12-06), and since DEV-16 (2026-12-11) also stepped through like a
+    // story in the photo browser on /soubor/, the developer's pick.
     morePhotos: z.array(picture).default([]),
     // Optional: two members have no researched sentence yet, and their pages
     // must render without one rather than showing a gap.

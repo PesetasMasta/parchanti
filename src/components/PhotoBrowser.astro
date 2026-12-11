@@ -1,0 +1,643 @@
+---
+// A horizontal browser that follows the finger, opened from a thumbnail
+// (DEV-16, 2026-12-11: option B of three mockups). Swipe sideways for the next
+// slide; a slide with several photos steps through them like a story - tap
+// the photo (the left third goes back), swipe up or down, or tap the bars.
+// Tapping past the last photo goes on to the next slide, as on Instagram.
+//
+//   people - /soubor/: one card per person. It turns over the way the
+//            homepage deck does (src/styles/card-flip.css), to the name, the
+//            role, a short bio and a link to their own page.
+//   photos - /fotky/: one slide per production, the photographs whole on
+//            ink, nothing to turn over.
+//
+// Opened by any element with data-browser-open="<slide key>" (and, for a
+// photo other than the first, data-browser-photo="<index>"). The openers stay
+// real links, so without script they still go where they say.
+import '../styles/card-flip.css';
+
+interface Picture { src: string; alt: string; width: number; height: number }
+
+interface Props {
+  kind: 'people' | 'photos';
+  label: string;
+  slides: Array<{
+    key: string;
+    photos: Picture[];
+    // people
+    name?: string;
+    role?: string;
+    shortBio?: string;
+    href?: string;
+    drawing?: string;
+    // photos
+    caption?: string;
+  }>;
+}
+
+const { kind, label, slides } = Astro.props;
+---
+<dialog class="browser" data-browser data-kind={kind} aria-label={label}>
+  <div class="browser__bar">
+    <p class="browser__count display" data-browser-count aria-hidden="true"></p>
+    <button class="browser__close" type="button" data-browser-close aria-label="Zavřít">&times;</button>
+  </div>
+
+  <div class="browser__viewport" data-browser-viewport>
+    <div class="browser__track" data-browser-track>
+      {slides.map((slide, index) => {
+        const stack = (
+          <div class="browser__stack" data-photos>
+            {slide.photos.length
+              ? slide.photos.map((photo, photoIndex) => (
+                <img
+                  src={photo.src}
+                  width={photo.width}
+                  height={photo.height}
+                  alt={photo.alt}
+                  loading="lazy"
+                  draggable="false"
+                  data-photo={photoIndex}
+                  data-active={photoIndex === 0 ? '' : undefined}
+                />
+              ))
+              : <Fragment set:html={slide.drawing} />}
+
+            {slide.photos.length > 1 && (
+              <div class="browser__segments">
+                {slide.photos.map((_, photoIndex) => (
+                  <button
+                    type="button"
+                    data-photo-step={photoIndex}
+                    aria-label={`Fotka ${photoIndex + 1} z ${slide.photos.length}`}
+                    aria-current={photoIndex === 0 ? 'true' : undefined}
+                  ></button>
+                ))}
+              </div>
+            )}
+          </div>
+        );
+
+        return (
+          <div
+            class="browser__slide"
+            data-key={slide.key}
+            role="group"
+            aria-roledescription="snímek"
+            aria-label={`${index + 1} z ${slides.length}: ${slide.name ?? slide.caption}`}
+          >
+            {kind === 'photos' ? (
+              <figure class="browser__photo">
+                {stack}
+                <figcaption class="display">{slide.caption}</figcaption>
+              </figure>
+            ) : (
+              <div class="deck__card browser__card">
+                <div class="deck__flip">
+                  <article class="deck__face browser__face">
+                    {stack}
+                    <div class="browser__foot">
+                      <div class="browser__who">
+                        <h2 class="display browser__name">{slide.name}</h2>
+                        <p class="browser__role">{slide.role}</p>
+                      </div>
+                      <button class="deck__turn deck__turn--info" type="button" data-flip aria-label="Medailonek">i</button>
+                    </div>
+                  </article>
+
+                  <article class="deck__face deck__face--back browser__face">
+                    <h2 class="display browser__name">{slide.name}</h2>
+                    <p class="browser__role">{slide.role}</p>
+                    <div class="browser__bio">
+                      {slide.shortBio && <p>{slide.shortBio}</p>}
+                    </div>
+                    <div class="browser__foot">
+                      <a class="link" href={slide.href}>Celý medailonek</a>
+                      <button class="deck__turn" type="button" data-flip>Fotka</button>
+                    </div>
+                  </article>
+                </div>
+              </div>
+            )}
+          </div>
+        );
+      })}
+    </div>
+  </div>
+
+  <!-- For a mouse, as on the deck: a phone swipes. -->
+  <button class="browser__step browser__step--prev" type="button" data-browser-prev aria-label="Předchozí">&lsaquo;</button>
+  <button class="browser__step browser__step--next" type="button" data-browser-next aria-label="Další">&rsaquo;</button>
+
+  <!-- Announced, not shown: which slide, or which photo, is now in front. -->
+  <p class="browser__live" data-browser-live aria-live="polite" aria-atomic="true"></p>
+</dialog>
+
+<style>
+  /* The page under the browser stays where it was. */
+  :global(html.browser-open) { overflow: hidden; }
+
+  .browser {
+    /* One slide's width. A person's card leaves the neighbours peeking in at
+       both edges, which is what says the row goes on; a photograph takes the
+       whole width. */
+    --slide: min(24rem, 88vw);
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    overflow: hidden;
+    background: var(--paper);
+    color: var(--ink);
+  }
+
+  .browser[open] { display: grid; grid-template-rows: auto 1fr; }
+
+  .browser::backdrop { background: transparent; }
+
+  .browser[data-kind='photos'] {
+    --slide: 100vw;
+    background: var(--ink);
+    color: var(--paper);
+  }
+
+  .browser__bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.5rem 0.75rem 0.25rem 1.25rem;
+  }
+
+  .browser__count { margin: 0; font-size: 0.95rem; }
+
+  .browser__close {
+    width: 2.75rem;
+    height: 2.75rem;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font-size: 2.2rem;
+    line-height: 1;
+    cursor: pointer;
+  }
+
+  .browser__close:focus-visible,
+  .browser__step:focus-visible { outline: 3px solid currentColor; outline-offset: 2px; }
+
+  /* Horizontal drags belong to the browser; vertical ones stay native, so a
+     long back face still scrolls by touch. */
+  .browser__viewport {
+    position: relative;
+    min-height: 0;
+    overflow: hidden;
+    touch-action: pan-y;
+  }
+
+  .browser__track { display: flex; height: 100%; }
+
+  .browser__slide {
+    flex: 0 0 var(--slide);
+    box-sizing: border-box;
+    height: 100%;
+    padding: 0.5rem 0.4rem 1.5rem;
+    display: grid;
+    place-items: center;
+  }
+
+  /* --- A person's card ---------------------------------------------------- */
+
+  .browser__card {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 0.66;
+    max-height: 100%;
+    /* The depth the turn is seen from; the deck sets the same on itself. */
+    perspective: 1400px;
+    user-select: none;
+  }
+
+  /* The repertoire card's skin: paper, the 3px ink rule, the card radius. */
+  .browser__face {
+    padding: 1.1rem;
+    background: var(--paper);
+    background-clip: padding-box;
+    border: 3px solid var(--ink);
+    border-radius: var(--radius-card);
+  }
+
+  .browser__card .browser__stack {
+    flex: 1 1 auto;
+    border: 3px solid var(--ink);
+    border-radius: var(--radius-inner);
+    overflow: hidden;
+  }
+
+  .browser__foot {
+    margin-top: auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+  }
+
+  .browser__who { min-width: 0; }
+
+  .browser__name { margin: 0; font-size: clamp(1.3rem, 5.5vw, 1.7rem); line-height: 1.1; }
+
+  .browser__role {
+    margin: 0.25rem 0 0;
+    font-size: 0.68rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    text-wrap: pretty;
+  }
+
+  /* Scrolls inside the card rather than pushing the foot off it. */
+  .browser__bio { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
+
+  .browser__bio p { margin: 0.5rem 0 0; font-size: 0.95rem; text-wrap: pretty; }
+
+  /* --- The photos of one slide, stacked: only the active one shows ------- */
+
+  .browser__stack {
+    position: relative;
+    min-height: 0;
+    /* Vertical swipes here step the photos, so nothing else may claim them. */
+    touch-action: none;
+  }
+
+  .browser__stack img,
+  .browser__stack :global(svg) {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    -webkit-user-drag: none;
+  }
+
+  .browser__stack img { opacity: 0; transition: opacity 220ms ease; }
+
+  .browser__stack img[data-active] { opacity: 1; }
+
+  .browser__segments {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 1;
+    display: flex;
+    gap: 0.3rem;
+    padding: 0 0.5rem;
+  }
+
+  /* A thin bar to see, a 1.75rem strip to hit. */
+  .browser__segments button {
+    flex: 1;
+    height: 1.75rem;
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: pointer;
+  }
+
+  .browser__segments button::before {
+    content: '';
+    display: block;
+    height: 3px;
+    border-radius: 2px;
+    background: rgb(255 255 255 / 0.5);
+    box-shadow: 0 0 3px rgb(var(--ink-rgb) / 0.6);
+  }
+
+  .browser__segments button[aria-current]::before { background: var(--white); }
+
+  /* --- A production's photographs, whole, on ink -------------------------- */
+
+  .browser__photo {
+    margin: 0;
+    width: 100%;
+    height: 100%;
+    display: grid;
+    grid-template-rows: 1fr auto;
+    gap: 0.75rem;
+    user-select: none;
+  }
+
+  .browser__photo .browser__stack img { object-fit: contain; }
+
+  .browser__photo .browser__segments { padding: 0 0.75rem; }
+
+  .browser__photo figcaption { text-align: center; font-size: 0.95rem; }
+
+  /* --- Arrows, for a mouse only ------------------------------------------- */
+
+  .browser__step {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 2;
+    display: none;
+    place-content: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font-size: 2.4rem;
+    line-height: 1;
+    cursor: pointer;
+  }
+
+  .browser__step--prev { left: 0.5rem; }
+  .browser__step--next { right: 0.5rem; }
+
+  @media (hover: hover) {
+    .browser__step { display: grid; }
+  }
+
+  .browser__step[disabled] { opacity: 0.25; cursor: default; }
+
+  .browser__live {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  /* Reduced motion: global.css removes every transition, so the turn and the
+     photo change already snap; the slide change is set from script below. */
+</style>
+
+<script>
+  import { faces, turn } from '../lib/card-flip.js';
+
+  const dialog = document.querySelector('[data-browser]');
+
+  if (dialog) {
+    const viewport = dialog.querySelector('[data-browser-viewport]');
+    const track = dialog.querySelector('[data-browser-track]');
+    const slides = [...track.children];
+    const count = dialog.querySelector('[data-browser-count]');
+    const live = dialog.querySelector('[data-browser-live]');
+    const prevButton = dialog.querySelector('[data-browser-prev]');
+    const nextButton = dialog.querySelector('[data-browser-next]');
+    const calm = matchMedia('(prefers-reduced-motion: reduce)');
+
+    let current = 0;
+    let pushed = false;
+
+    const cardOf = (slide) => slide.querySelector('.deck__card');
+    const photosOf = (slide) => [...slide.querySelectorAll('[data-photo]')];
+    const activePhoto = (slide) => Math.max(0, photosOf(slide).findIndex((photo) => photo.hasAttribute('data-active')));
+    const slideWidth = () => slides[0].getBoundingClientRect().width;
+
+    // Where the track sits: the current slide centred, plus however far the
+    // finger has dragged it.
+    const place = (dx = 0, animate = false) => {
+      const offset = (viewport.clientWidth - slideWidth()) / 2 - current * slideWidth() + dx;
+      track.style.transition = animate && !calm.matches ? 'transform 340ms cubic-bezier(0.22, 1, 0.36, 1)' : 'none';
+      track.style.transform = `translateX(${offset}px)`;
+    };
+
+    const show = (index, animate = true) => {
+      const next = Math.max(0, Math.min(slides.length - 1, index));
+      // A card left behind turns face up again, as a dealt card does on the
+      // deck: it is a portrait in a row, not a page someone left open.
+      if (next !== current && cardOf(slides[current])) turn(cardOf(slides[current]), false);
+      current = next;
+      // Only the slide in front is offered to the tab key and a screen
+      // reader; the neighbours peeking in are scenery.
+      slides.forEach((slide, slideIndex) => {
+        const away = slideIndex !== current;
+        slide.inert = away;
+        slide.setAttribute('aria-hidden', String(away));
+      });
+      place(0, animate);
+      count.textContent = `${current + 1} / ${slides.length}`;
+      live.textContent = slides[current].getAttribute('aria-label');
+      prevButton.disabled = current === 0;
+      nextButton.disabled = current === slides.length - 1;
+    };
+
+    const setPhoto = (slide, index, { announce = true } = {}) => {
+      const photos = photosOf(slide);
+      if (photos.length < 2) return;
+      const next = Math.max(0, Math.min(photos.length - 1, index));
+      photos.forEach((photo, photoIndex) => photo.toggleAttribute('data-active', photoIndex === next));
+      slide.querySelectorAll('[data-photo-step]').forEach((segment, segmentIndex) => {
+        if (segmentIndex === next) segment.setAttribute('aria-current', 'true');
+        else segment.removeAttribute('aria-current');
+      });
+      if (announce) live.textContent = `Fotka ${next + 1} z ${photos.length}`;
+    };
+
+    // A tap on the photo: on through the story, and past its end on to the
+    // next slide; back from the first photo to the previous slide.
+    const tapPhoto = (direction) => {
+      const slide = slides[current];
+      const next = activePhoto(slide) + direction;
+      if (next >= photosOf(slide).length) {
+        if (current === slides.length - 1) return;
+        show(current + 1);
+        setPhoto(slides[current], 0, { announce: false });
+      } else if (next < 0) {
+        show(current - 1);
+      } else {
+        setPhoto(slide, next);
+      }
+    };
+
+    const open = (key, photo = 0) => {
+      const index = slides.findIndex((slide) => slide.dataset.key === key);
+      if (index < 0) return false;
+      document.documentElement.classList.add('browser-open');
+      dialog.showModal();
+      for (const slide of slides) if (cardOf(slide)) faces(cardOf(slide));
+      current = index;
+      show(index, false);
+      setPhoto(slides[index], photo, { announce: false });
+      // The phone's back gesture closes the browser instead of leaving the
+      // page. The address does not change: each person's own page is the
+      // link to share.
+      history.pushState({ browser: true }, '');
+      pushed = true;
+      return true;
+    };
+
+    const close = ({ fromHistory = false } = {}) => {
+      if (!dialog.open) return;
+      const slide = slides[current];
+      if (cardOf(slide)) turn(cardOf(slide), false);
+      dialog.close();
+      document.documentElement.classList.remove('browser-open');
+      if (pushed && !fromHistory) history.back();
+      pushed = false;
+      // Focus goes back to the thumbnail of whatever was in front last, not
+      // necessarily the one that opened it, so the page is where the reader
+      // left off.
+      const key = CSS.escape(slide.dataset.key);
+      const opener = document.querySelector(`[data-browser-open="${key}"][data-browser-photo="${activePhoto(slide)}"]`)
+        ?? document.querySelector(`[data-browser-open="${key}"]`);
+      opener?.focus({ preventScroll: true });
+      opener?.scrollIntoView({ block: 'nearest' });
+    };
+
+    // A reload while the browser was open leaves its history entry behind.
+    if (history.state?.browser) history.replaceState(null, '');
+
+    window.addEventListener('popstate', () => close({ fromHistory: true }));
+
+    document.addEventListener('click', (event) => {
+      const opener = event.target.closest('[data-browser-open]');
+      if (!opener || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      if (open(opener.dataset.browserOpen, Number(opener.dataset.browserPhoto ?? 0))) event.preventDefault();
+    });
+
+    // Escape.
+    dialog.addEventListener('cancel', (event) => {
+      event.preventDefault();
+      close();
+    });
+
+    // --- Dragging ---------------------------------------------------------
+
+    let start = null;
+    let axis = null;
+    let dragged = false;
+    let lastX = 0;
+    let lastTime = 0;
+    let velocity = 0;
+
+    viewport.addEventListener('pointerdown', (event) => {
+      if (event.pointerType === 'mouse' && event.button !== 0) return;
+      start = { x: event.clientX, y: event.clientY, inPhotos: event.target.closest('[data-photos]') };
+      axis = null;
+      dragged = false;
+      velocity = 0;
+      lastX = event.clientX;
+      lastTime = event.timeStamp;
+    });
+
+    viewport.addEventListener('pointermove', (event) => {
+      if (!start) return;
+      const dx = event.clientX - start.x;
+      const dy = event.clientY - start.y;
+      if (!axis) {
+        if (Math.abs(dx) < 6 && Math.abs(dy) < 6) return;
+        axis = Math.abs(dx) >= Math.abs(dy) ? 'x' : 'y';
+        // A vertical drag outside the photos is a scroll: let it go.
+        if (axis === 'y' && !start.inPhotos) { start = null; return; }
+        dragged = true;
+        // Captured only once a real drag starts, so a tap still lands on the
+        // link or button under it.
+        try { viewport.setPointerCapture(event.pointerId); } catch { /* pointer already gone */ }
+      }
+      if (axis !== 'x') return;
+      // Past either end the row gives a little and springs back.
+      const pastEnd = (current === 0 && dx > 0) || (current === slides.length - 1 && dx < 0);
+      place(pastEnd ? dx / 3 : dx);
+      velocity = (event.clientX - lastX) / Math.max(1, event.timeStamp - lastTime);
+      lastX = event.clientX;
+      lastTime = event.timeStamp;
+    });
+
+    viewport.addEventListener('pointerup', (event) => {
+      if (!start) return;
+      const dx = event.clientX - start.x;
+      const dy = event.clientY - start.y;
+      const { inPhotos } = start;
+      start = null;
+      if (axis === 'x') {
+        // A short quick flick counts as much as a long slow drag.
+        const flick = event.timeStamp - lastTime < 100 && Math.abs(velocity) > 0.4 && Math.abs(dx) > 12;
+        const far = Math.abs(dx) > slideWidth() * 0.22;
+        if (far || flick) show(current + (dx < 0 ? 1 : -1));
+        else place(0, true);
+      } else if (axis === 'y' && inPhotos && Math.abs(dy) > 30) {
+        setPhoto(slides[current], activePhoto(slides[current]) + (dy < 0 ? 1 : -1));
+      }
+    });
+
+    viewport.addEventListener('pointercancel', () => {
+      if (!start) return;
+      start = null;
+      place(0, true);
+    });
+
+    // A drag must not also count as a tap on whatever it started on.
+    dialog.addEventListener('click', (event) => {
+      if (!dragged) return;
+      event.preventDefault();
+      event.stopPropagation();
+      dragged = false;
+    }, true);
+
+    // --- Taps -------------------------------------------------------------
+
+    dialog.addEventListener('click', (event) => {
+      const target = event.target;
+      const slide = slides[current];
+
+      if (target.closest('[data-browser-close]')) { close(); return; }
+      if (target.closest('[data-browser-prev]')) { show(current - 1); return; }
+      if (target.closest('[data-browser-next]')) { show(current + 1); return; }
+
+      // Its own button rather than a tap anywhere on the card, as on the
+      // deck: a tap on the photo already means the next photo.
+      const flip = target.closest('[data-flip]');
+      if (flip) {
+        const card = flip.closest('.deck__card');
+        turn(card, !card.hasAttribute('data-flipped'), { focus: true });
+        return;
+      }
+
+      const segment = target.closest('[data-photo-step]');
+      if (segment) { setPhoto(slide, Number(segment.dataset.photoStep)); return; }
+
+      const photos = target.closest('[data-photos]');
+      if (photos) {
+        const box = photos.getBoundingClientRect();
+        tapPhoto(event.clientX < box.left + box.width / 3 ? -1 : 1);
+        return;
+      }
+
+      // A tap on a neighbour peeking in at the edge goes to it.
+      if (viewport.contains(target) && !target.closest('.browser__card, .browser__photo')) {
+        const middle = viewport.getBoundingClientRect().left + viewport.clientWidth / 2;
+        show(current + (event.clientX < middle ? -1 : 1));
+      }
+    });
+
+    // --- Keys -------------------------------------------------------------
+
+    dialog.addEventListener('keydown', (event) => {
+      const actions = {
+        ArrowRight: () => show(current + 1),
+        ArrowLeft: () => show(current - 1),
+        ArrowDown: () => setPhoto(slides[current], activePhoto(slides[current]) + 1),
+        ArrowUp: () => setPhoto(slides[current], activePhoto(slides[current]) - 1),
+        Home: () => show(0),
+        End: () => show(slides.length - 1),
+      };
+      const action = actions[event.key];
+      if (!action) return;
+      event.preventDefault();
+      action();
+    });
+
+    window.addEventListener('resize', () => { if (dialog.open) place(); });
+  }
+</script>

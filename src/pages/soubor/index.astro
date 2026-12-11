@@ -1,7 +1,9 @@
 ---
 import { getCollection } from 'astro:content';
 import Base from '../../layouts/Base.astro';
+import PhotoBrowser from '../../components/PhotoBrowser.astro';
 import { placeholderPortrait } from '../../lib/portrait.js';
+import { shortBio } from '../../lib/short-bio.js';
 
 // The company's own roster, sent by the client 2026-08-31 - the first
 // authoritative list we have had, replacing the one we compiled from
@@ -18,6 +20,26 @@ const groups = [
   { key: 'soubor', heading: 'Soubor' },
   { key: 'host', heading: 'Hosté' },
 ];
+
+const drawingOf = (person) => placeholderPortrait(person.id, people.indexOf(person));
+
+// The browser runs in the order the page reads: the soubor, then the guests.
+// Each person's photos are their main portrait and then the rest of their
+// set, which since DEV-16 is shown here as well as on their own page.
+const slides = groups
+  .flatMap((group) => people.filter((person) => person.data.group === group.key))
+  .map((person) => ({
+    key: person.id,
+    name: person.data.name,
+    role: person.data.role,
+    shortBio: shortBio(person.data.bio),
+    href: `/soubor/${person.id}/`,
+    photos: [person.data.portrait, ...person.data.morePhotos].filter(Boolean),
+    // The drawing is drawn a second time inside the browser, so its blur
+    // filter needs an id of its own: two #blur-<id> in one page is invalid,
+    // and the second would quietly borrow the first.
+    drawing: person.data.portrait ? undefined : drawingOf(person).replaceAll(`blur-${person.id}`, `blur-${person.id}-browser`),
+  }));
 ---
 <Base title="Soubor — Kolekce Parchant" description="Lidé souboru Kolekce Parchant — herci a tvůrci nezávislého divadla ze Studia Citadela.">
   <section class="page">
@@ -30,7 +52,9 @@ const groups = [
           <ul class="ensemble">
             {people.filter((person) => person.data.group === group.key).map((person) => (
               <li class="ensemble__person">
-                <a class="ensemble__link" href={`/soubor/${person.id}/`}>
+                {/* Still a link to their own page; with script it opens
+                    the browser at them instead (DEV-16). */}
+                <a class="ensemble__link" href={`/soubor/${person.id}/`} data-browser-open={person.id}>
                   {/* The company's own portraits, since 2026-12-10; everyone
                       without one keeps the drawing rather than a substitute.
                       Two come from elsewhere, added 2026-08-31 on the client's
@@ -50,7 +74,7 @@ const groups = [
                       loading="lazy"
                     />
                   ) : (
-                    <Fragment set:html={placeholderPortrait(person.id, people.indexOf(person))} />
+                    <Fragment set:html={drawingOf(person)} />
                   )}
                   <span class="ensemble__name display">{person.data.name}</span>
                   <span class="ensemble__role">{person.data.role}</span>
@@ -62,6 +86,8 @@ const groups = [
       ))}
     </div>
   </section>
+
+  <PhotoBrowser kind="people" label="Soubor" slides={slides} />
 </Base>
 
 <style>

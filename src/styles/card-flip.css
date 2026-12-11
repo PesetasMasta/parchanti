@@ -1,0 +1,70 @@
+/* A card that turns over: the homepage's repertoire deck and the photo
+   browser on /soubor/. One copy, so the two cannot drift apart.
+
+   Markup:
+     <div class="deck__card">            the place the card sits; [data-flipped] turns it
+       <div class="deck__flip">          the part that rotates
+         <article class="deck__face">    front
+         <article class="deck__face deck__face--back">
+   with a [data-flip] button on each face. faces() in src/lib/card-flip.js
+   keeps the face turned away out of the tab order.
+
+   The card's size and depth (perspective) belong to whoever holds it: the
+   deck sets them on the deck, the browser on its card. Reduced motion needs
+   nothing here - global.css removes every transition under it. */
+
+.deck__flip {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transition: transform 520ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.deck__card[data-flipped] .deck__flip { transform: rotateY(180deg); }
+
+.deck__face {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  backface-visibility: hidden;
+  box-shadow: 0 10px 24px rgb(var(--ink-rgb) / 0.22);
+}
+
+.deck__face--back { transform: rotateY(180deg); }
+
+/* Quieter than the deal buttons under the deck: turning a card over is a
+   smaller act than dealing the next one, and it should not compete with
+   the link beside it. */
+.deck__turn {
+  flex: none;
+  min-height: 2.75rem;
+  padding: 0.4rem 0.8rem;
+  border: 3px solid var(--accent);
+  border-radius: var(--radius-button);
+  background: transparent;
+  color: var(--accent);
+  font-family: inherit;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+/* A letter, not a word. Round, so it reads as a marker rather than as the
+   card's second button, and labelled for anyone who cannot see that it is
+   an i. */
+.deck__turn--info {
+  width: 2.75rem;
+  min-width: 2.75rem;
+  padding: 0;
+  margin-left: auto;
+  border-radius: 50%;
+  font-family: var(--display);
+  font-size: 1.15rem;
+  text-transform: none;
+  letter-spacing: 0;
+}

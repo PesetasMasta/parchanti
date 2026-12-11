@@ -1,6 +1,7 @@
 ---
 import { getCollection } from 'astro:content';
 import Base from '../layouts/Base.astro';
+import '../styles/card-flip.css';
 import PerformanceDate from '../components/PerformanceDate.astro';
 import ProductionTitle from '../components/ProductionTitle.astro';
 import program from '../../data/program.json';
@@ -722,27 +723,9 @@ const description = 'Kolekce Parchant je nezávislý divadelní soubor ze Studia
 
   .deck__card[data-dragging] { cursor: grabbing; }
 
-  .deck__flip {
-    position: relative;
-    width: 100%;
-    height: 100%;
-    transform-style: preserve-3d;
-    transition: transform 520ms cubic-bezier(0.22, 1, 0.36, 1);
-  }
-
-  .deck__card[data-flipped] .deck__flip { transform: rotateY(180deg); }
-
-  .deck__face {
-    position: absolute;
-    inset: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 0.6rem;
-    backface-visibility: hidden;
-    box-shadow: 0 10px 24px rgb(var(--ink-rgb) / 0.22);
-  }
-
-  .deck__face--back { transform: rotateY(180deg); }
+  /* The turn itself (.deck__flip, .deck__face, [data-flipped]) and the
+     buttons that turn it are shared with the photo browser on /soubor/:
+     src/styles/card-flip.css. */
 
   /* Portrait, because a poster is (2026-09-09: "plakaty 4:3 ale opacne takze
      3:4"). The ratio is on the wrapper rather than the image so it can SHRINK
@@ -781,40 +764,6 @@ const description = 'Kolekce Parchant je nezávislý divadelní soubor ze Studia
   }
 
   .deck__foot p { margin: 0; }
-
-  /* Quieter than the deal buttons under the deck: turning a card over is a
-     smaller act than dealing the next one, and it should not compete with
-     the link beside it. */
-  .deck__turn {
-    flex: none;
-    min-height: 2.75rem;
-    padding: 0.4rem 0.8rem;
-    border: 3px solid var(--accent);
-    border-radius: var(--radius-button);
-    background: transparent;
-    color: var(--accent);
-    font-family: inherit;
-    font-size: 0.75rem;
-    font-weight: 700;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    cursor: pointer;
-  }
-
-  /* A letter, not a word. Round, so it reads as a marker rather than as the
-     card's second button, and labelled for anyone who cannot see that it is
-     an i. */
-  .deck__turn--info {
-    width: 2.75rem;
-    min-width: 2.75rem;
-    padding: 0;
-    margin-left: auto;
-    border-radius: 50%;
-    font-family: var(--display);
-    font-size: 1.15rem;
-    text-transform: none;
-    letter-spacing: 0;
-  }
 
   .deck__frame { position: relative; }
 
@@ -1510,6 +1459,10 @@ const description = 'Kolekce Parchant je nezávislý divadelní soubor ze Studia
 </script>
 
 <script>
+  // faces() hides the face turned away from the tab order and from a screen
+  // reader; shared with the photo browser on /soubor/.
+  import { faces } from '../lib/card-flip.js';
+
   // The repertoire deck. Drag the top card sideways and let go: past the
   // threshold it is thrown the way you pushed it and goes to the back, short
   // of it it springs back. Four plays, so it loops rather than running out.
@@ -1540,20 +1493,6 @@ const description = 'Kolekce Parchant je nezávislý divadelní soubor ze Studia
     let dragging = false;
 
     const titleOf = (card) => card.querySelector('.production-card__title')?.textContent.replace(/\s+/g, ' ').trim() ?? '';
-
-    // The face turned away is still in the document, so it has to be taken
-    // out of the tab order and out of the accessibility tree by hand -
-    // backface-visibility only hides it from the eye. Without this both
-    // "Popis" and "Plakát" are reachable at once and neither makes sense.
-    const faces = (card) => {
-      const flipped = card.hasAttribute('data-flipped');
-      for (const face of card.querySelectorAll('.deck__face')) {
-        const back = face.classList.contains('deck__face--back');
-        const away = back !== flipped;
-        face.inert = away;
-        face.setAttribute('aria-hidden', away ? 'true' : 'false');
-      }
-    };
 
     const settle = (animate = true) => {
       order.forEach((cardIndex, depth) => {

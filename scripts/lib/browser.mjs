@@ -138,7 +138,12 @@ export async function withBrowser(fn) {
         return Buffer.from(data, 'base64');
       };
 
-      return pageFn(evaluate, screenshot);
+      // Raw DevTools access for the checks that need real input - a key the
+      // page did not synthesise, a touch drag - rather than events built by
+      // the page's own script, which would only test the handlers.
+      const cdp = (method, params = {}) => client.send(method, params, sessionId);
+
+      return pageFn(evaluate, screenshot, cdp);
     };
 
     return await fn(visit);
