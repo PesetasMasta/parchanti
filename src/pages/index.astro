@@ -895,20 +895,12 @@ const description = 'Kolekce Parchant je nezávislý divadelní soubor ze Studia
     color: var(--ink);
   }
 
-  /* Two frames, from her pen sketch (2026-09-03, confirmed 2026-12-10): "kolem
-     plakátu výrazný a ten druhý bílý", thick "jako rám u obrazu", with the
-     title under the poster inside the outer one. The bold one is the ink
-     border on the picture below. The white one is the card itself, so its
-     edge is only a hairline, enough to see white on the white page: an ink
-     rule here would make the outer frame black again. */
-  .production-card {
-    --poster-frame: 0.65rem;
-    padding: 1.25rem;
-    background: var(--paper);
-    background-clip: padding-box;
-    border: 1px solid rgb(var(--ink-rgb) / 0.16);
-    border-radius: var(--radius-card);
-  }
+  /* The same 3px ink rule on the card and on the picture inside it. The bold
+     poster frame from her pen sketch was live for one evening, and she took it
+     back: "nelíbí se mi ty rámečky u těch plakátů. To bych nechala tak jak to
+     bylo" (2026-12-10). If this is still too much, her other answer was
+     "Nebo tencí": thinner rules, not a new design. */
+  .production-card { padding: 1.25rem; background: var(--paper); background-clip: padding-box; border: 3px solid var(--ink); border-radius: var(--radius-card); }
 
   /* The same pinned badge the date cards use, and here for the same reason:
      it is what stops a photograph in a poster's place from being read as the
@@ -935,7 +927,7 @@ const description = 'Kolekce Parchant je nezávislý divadelní soubor ze Studia
   }
 
   .production-card img,
-  .production-card__blank { display: block; width: 100%; border: var(--poster-frame) solid var(--ink); border-radius: var(--radius-inner); }
+  .production-card__blank { display: block; width: 100%; border: 3px solid var(--ink); border-radius: var(--radius-inner); }
 
   .production-card__blank { aspect-ratio: 900 / 750; background: var(--ground-deep); }
 

@@ -18,6 +18,10 @@ import { displayWhen, czechDate, upcoming, todayISO, schedule } from '../src/lib
 const DIST = new URL('../dist', import.meta.url).pathname;
 const PORT = 4517;
 
+// Where the site is served. Typed out rather than read from astro.config.mjs,
+// so a wrong `site` there fails here instead of agreeing with itself.
+const ORIGIN = 'https://kolekceparchant.cz';
+
 // The program assertions compare the rendered page against the same file the
 // pages render from, so adding a date cannot silently go unchecked.
 const program = JSON.parse(readFileSync(new URL('../data/program.json', import.meta.url), 'utf8'));
@@ -136,6 +140,28 @@ if (JSON.stringify(actualRoutes) !== JSON.stringify(EXPECTED_ROUTES)) {
   process.exit(1);
 }
 console.log(`pass  route set matches (${actualRoutes.length} routes)`);
+
+// The sitemap has to name every page a visitor can open, on the real domain,
+// and not the error page.
+{
+  const read = (name) => readFileSync(join(DIST, name), 'utf8');
+  const locations = (xml) => [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => match[1]);
+  let listed;
+  try {
+    listed = locations(read('sitemap-index.xml'))
+      .flatMap((url) => locations(read(new URL(url).pathname)))
+      .sort();
+  } catch (error) {
+    console.error(`FAIL  sitemap: ${error.message}`);
+    process.exit(1);
+  }
+  const expected = EXPECTED_ROUTES.filter((route) => route !== '/404.html').map((route) => `${ORIGIN}${route}`).sort();
+  if (JSON.stringify(listed) !== JSON.stringify(expected)) {
+    console.error(`FAIL  sitemap lists ${JSON.stringify(listed)}, expected ${JSON.stringify(expected)}`);
+    process.exit(1);
+  }
+  console.log(`pass  sitemap lists every page (${listed.length} pages)`);
+}
 
 // --- 3. Checks. Same shape as the previous suite: an expression evaluated in
 // the page, a verify function that returns null (pass) or a problem string.
@@ -386,14 +412,40 @@ generic(
 );
 
 generic(
-  'social metadata is present',
-  `JSON.stringify({
-    ogTitle: (document.querySelector('meta[property="og:title"]')?.content ?? '').length,
-    description: (document.querySelector('meta[name="description"]')?.content ?? '').length,
-    robots: document.querySelector('meta[name="robots"]')?.content ?? null,
-  })`,
+  'social metadata is present, with absolute URLs',
+  `(async () => {
+    const image = document.querySelector('meta[property="og:image"]')?.content ?? '';
+    // Asked of the build under test, not of the live site.
+    const picture = new Image();
+    picture.src = image ? new URL(image, location).pathname : '';
+    await picture.decode().catch(() => {});
+    return JSON.stringify({
+      path: location.pathname,
+      ogTitle: (document.querySelector('meta[property="og:title"]')?.content ?? '').length,
+      description: (document.querySelector('meta[name="description"]')?.content ?? '').length,
+      robots: document.querySelector('meta[name="robots"]')?.content ?? null,
+      image,
+      imageSize: picture.naturalWidth + 'x' + picture.naturalHeight,
+      declaredSize: ['width', 'height'].map((side) =>
+        document.querySelector('meta[property="og:image:' + side + '"]')?.content).join('x'),
+      imageAlt: document.querySelector('meta[property="og:image:alt"]')?.content ?? '',
+      url: document.querySelector('meta[property="og:url"]')?.content ?? null,
+      canonical: document.querySelector('link[rel="canonical"]')?.getAttribute('href') ?? null,
+    });
+  })()`,
   (raw) => {
     const meta = JSON.parse(raw);
+    // A scraper resolves neither a root-relative image nor a relative address:
+    // the link then previews with no picture, though the tag is there.
+    if (!meta.image.startsWith(`${ORIGIN}/`)) return `og:image is ${JSON.stringify(meta.image)}, not an absolute URL on ${ORIGIN}`;
+    // The shape every network shows whole; 0x0 is a file that is not there.
+    if (meta.imageSize !== '1200x630') return `og:image is ${meta.imageSize} in the build, not 1200x630`;
+    if (meta.declaredSize !== meta.imageSize) return `og:image is declared as ${meta.declaredSize} but is ${meta.imageSize}`;
+    if (!meta.imageAlt.includes('Soubor Kolekce Parchant')) return 'og:image:alt must name the company, as the hero photographs do';
+    // The error page answers at every missing address, so it has none of its own.
+    const expected = meta.path === '/404.html' ? null : `${ORIGIN}${meta.path}`;
+    if (meta.url !== expected) return `og:url is ${JSON.stringify(meta.url)}, expected ${JSON.stringify(expected)}`;
+    if (meta.canonical !== expected) return `canonical is ${JSON.stringify(meta.canonical)}, expected ${JSON.stringify(expected)}`;
     if (meta.ogTitle < 5) return 'og:title missing';
     if (meta.description < 40) return 'meta description missing or too short';
     if (!/noindex/.test(meta.robots ?? '')) return 'robots noindex is missing — cast list is not confirmed yet';
@@ -683,7 +735,7 @@ onPage('/',
 );
 
 onPage('/',
-  'repertoire card: a bold frame on the poster, a white one round it, the title inside the white one',
+  'repertoire card: the same 3px ink rule on the card and on the poster, the title inside the card',
   `JSON.stringify([...document.querySelectorAll('.deck__face:not(.deck__face--back)')].map((face) => {
     const card = getComputedStyle(face);
     const poster = face.querySelector('.production-card__picture img');
@@ -693,18 +745,23 @@ onPage('/',
       posterFrame: parseFloat(getComputedStyle(poster).borderTopWidth),
       posterColour: getComputedStyle(poster).borderTopColor,
       cardFrame: parseFloat(card.borderTopWidth),
+      cardColour: card.borderTopColor,
       cardGround: card.backgroundColor,
-      whiteWidth: parseFloat(card.paddingLeft),
+      padding: parseFloat(card.paddingLeft),
       titleBelow: title.offsetTop >= poster.parentElement.offsetTop + poster.parentElement.offsetHeight,
       titleInside: title.offsetTop + title.offsetHeight <= face.clientHeight,
     };
   }))`,
   (raw) => {
+    const INK = 'rgb(30, 27, 20)';
     for (const card of JSON.parse(raw)) {
-      if (card.posterColour !== 'rgb(30, 27, 20)' || card.posterFrame < 8) return `${card.title}: the poster's own frame is ${card.posterFrame}px ${card.posterColour}, not a bold ink one`;
-      if (card.cardGround !== 'rgb(255, 255, 255)' || card.whiteWidth < 12) return `${card.title}: the outer frame is ${card.whiteWidth}px of ${card.cardGround}, not a white one`;
-      if (card.cardFrame > 1) return `${card.title}: the white frame has a ${card.cardFrame}px rule round it again`;
-      if (!card.titleBelow || !card.titleInside) return `${card.title}: the title must sit under the poster and inside the white frame`;
+      // The bold poster frame with a white one round it was live for one
+      // evening: "nelíbí se mi ty rámečky u těch plakátů. To bych nechala tak
+      // jak to bylo" (2026-12-10). Thinner than this is her fallback.
+      if (card.posterColour !== INK || card.posterFrame !== 3) return `${card.title}: the poster's rule is ${card.posterFrame}px ${card.posterColour}, not 3px of ink`;
+      if (card.cardColour !== INK || card.cardFrame !== 3) return `${card.title}: the card's rule is ${card.cardFrame}px ${card.cardColour}, not 3px of ink`;
+      if (card.cardGround !== 'rgb(255, 255, 255)' || card.padding !== 20) return `${card.title}: ${card.padding}px of ${card.cardGround} round the poster, expected 20px of white`;
+      if (!card.titleBelow || !card.titleInside) return `${card.title}: the title must sit under the poster and inside the card`;
     }
     return null;
   },
@@ -1316,7 +1373,7 @@ onPage('/soubor/',
 );
 
 onPage('/soubor/',
-  'her roster, in her order, split into soubor and hosté, two columns, no frames',
+  'her roster, in her order, split into soubor and hosté, two columns on a phone, no frames',
   `JSON.stringify({
     headings: [...document.querySelectorAll('.ensemble__heading')].map((h) => h.textContent.trim()),
     groups: [...document.querySelectorAll('.ensemble')].map((list) => ({
@@ -1340,7 +1397,7 @@ onPage('/soubor/',
     }
     if (r.groups.length !== 2) return `expected two lists, got ${r.groups.length}`;
     for (const group of r.groups) {
-      if (group.columns !== 2) return `a list renders ${group.columns} columns — she asked for exactly two`;
+      if (group.columns !== 2) return `a list renders ${group.columns} columns on a phone — she asked for exactly two`;
       const framed = group.people.filter((person) => person.framed);
       if (framed.length) return `framed: ${framed.map((p) => p.name).join(', ')} — "!nedělat rámečky!"`;
       const noPortrait = group.people.filter((person) => !person.portrait);
@@ -1951,6 +2008,28 @@ try {
           return problems;
         })()`);
         const label = `[${width}px /] everybody in the hero photographs is in the frame and clear of the words`;
+        console.log(`${wrong.length ? 'FAIL' : 'pass'}  ${label}${wrong.length ? ` — ${wrong.join('; ')}` : ''}`);
+        if (wrong.length) failures.push(label);
+      });
+    }
+  });
+
+  // Two on a phone, then as many as fit, up to four (developer, 2026-12-11).
+  // Two across the full page made every portrait 530px wide and 660px tall, so
+  // one row filled the window.
+  await withBrowser(async (visit) => {
+    for (const [width, height, columns] of [[390, 844, 2], [640, 900, 2], [768, 1024, 3], [1024, 768, 4], [1440, 900, 4], [2560, 1300, 4]]) {
+      await visit(`http://127.0.0.1:${PORT}/soubor/`, { width, height, mobile: width < 640 }, async (evaluate) => {
+        const lists = await evaluate(`[...document.querySelectorAll('.ensemble')].map((list) => ({
+          columns: getComputedStyle(list).gridTemplateColumns.split(' ').length,
+          portrait: Math.max(...[...list.querySelectorAll('.ensemble__portrait')].map((el) => el.getBoundingClientRect().width)),
+        }))`);
+        const wrong = [];
+        for (const list of lists) {
+          if (list.columns !== columns) wrong.push(`${list.columns} columns, expected ${columns}`);
+          if (list.portrait > 300) wrong.push(`a portrait is ${Math.round(list.portrait)}px wide`);
+        }
+        const label = `[${width}px /soubor/] ${columns} portraits side by side`;
         console.log(`${wrong.length ? 'FAIL' : 'pass'}  ${label}${wrong.length ? ` — ${wrong.join('; ')}` : ''}`);
         if (wrong.length) failures.push(label);
       });

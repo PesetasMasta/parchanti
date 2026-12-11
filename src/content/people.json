@@ -63,8 +63,8 @@
     "order": 3,
     "bio": "Malá (možná nejmenší), smějící se v nevhodných situacích a dělající nevhodné věci v nevhodných situacích. Také je jí pořád moc zima nebo moc horko, ale hlavně! Je to herečka tělem i duší, která si plní velké sny a miluje každého diváka. Vystudovala Pražskou konzervatoř a tak si hostuje v různých divadlech, moderuje v rapovým radiu a dabuje. A je samozřejmě hrdou členkou Kolekce Parchant! Zde má možnost tvořit nejen s výjimečnými herci, ale hlavně s úžasnými lidmi, které má ráda, s lidmi, jejichž úsměvy ji vždy zahřejí u srdce.",
     "portrait": {
-      "src": "/assets/portraits/zuzana-matuskova-3.jpg",
-      "alt": "Zuzana Matušková v růžovém světle se směje s vyplazeným jazykem.",
+      "src": "/assets/portraits/zuzana-matuskova.jpg",
+      "alt": "Zuzana Matušková v růžovém světle se směje a drží si pramen vlasů.",
       "width": 1000,
       "height": 1250
     },
@@ -76,8 +76,8 @@
         "height": 1250
       },
       {
-        "src": "/assets/portraits/zuzana-matuskova.jpg",
-        "alt": "Zuzana Matušková v růžovém světle se směje a drží si pramen vlasů.",
+        "src": "/assets/portraits/zuzana-matuskova-3.jpg",
+        "alt": "Zuzana Matušková v růžovém světle se směje s vyplazeným jazykem.",
         "width": 1000,
         "height": 1250
       }

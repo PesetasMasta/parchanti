@@ -19,6 +19,17 @@ const MENU = [
 ];
 
 const currentPath = Astro.url.pathname;
+
+// Absolute, because a scraper reads the tags as they are and resolves nothing.
+// The picture is the first hero photograph, cut to the 1200x630 every network
+// shows whole, with all eight faces in it:
+//   magick public/assets/photos/soubor/soubor-1.jpg -crop 1600x840+0+130 +repage \
+//     -resize 1200x630! -strip -interlace JPEG -quality 82 public/assets/share.jpg
+// A new picture needs a new file name: networks keep the old one by its URL.
+const shareImage = new URL('/assets/share.jpg', Astro.site);
+// The error page answers at every missing address, so it has none of its own.
+const isErrorPage = currentPath.startsWith('/404');
+const pageUrl = new URL(currentPath, Astro.site);
 ---
 <!doctype html>
 <html lang="cs">
@@ -36,16 +47,19 @@ const currentPath = Astro.url.pathname;
   <title>{title}</title>
   <meta name="description" content={description} />
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  {!isErrorPage && <link rel="canonical" href={pageUrl} />}
+  <link rel="sitemap" href="/sitemap-index.xml" />
 
   <meta property="og:type" content="website" />
   <meta property="og:locale" content="cs_CZ" />
   <meta property="og:site_name" content="Kolekce Parchant" />
   <meta property="og:title" content={title} />
   <meta property="og:description" content={description} />
-  <!-- Relative path on purpose: the domain is not live yet. Change to an
-       absolute https://kolekceparchant.cz/... URL at launch, since most
-       scrapers will not resolve a relative one. -->
-  <meta property="og:image" content="/assets/panels/hero.png" />
+  <meta property="og:image" content={shareImage} />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="Soubor Kolekce Parchant: osm lidí se na jevišti tiskne k sobě a šklebí se, jednu nese kamarád na rameni, dalšího drží ostatní v náručí." />
+  {!isErrorPage && <meta property="og:url" content={pageUrl} />}
   <meta name="twitter:card" content="summary_large_image" />
 
   <slot name="head" />

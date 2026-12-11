@@ -80,16 +80,26 @@ const groups = [
 
   .ensemble__heading:first-of-type { margin-top: 0; }
 
-  /* Exactly two columns, at every width: "Dva sloupce, vedle sebou dva lidi"
-     (2026-08-31). Not an auto-fill grid - that gave three or four across on a
-     wide screen, which is not what she asked for. */
+  /* Two across on a phone: "Dva sloupce, vedle sebou dva lidi" (2026-08-31).
+     On anything wider, as many as fit and never more than four, the
+     developer's call on 2026-12-11: two across the full page made each
+     portrait 530px wide, and one row filled the window. */
   .ensemble {
+    --gap: clamp(1.25rem, 4vw, 2rem);
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: clamp(1.25rem, 4vw, 2rem);
+    gap: var(--gap);
     margin: 0;
     padding: 0;
     list-style: none;
+  }
+
+  /* A column is at least 12.5rem, and at least a quarter of the row, which is
+     what stops a fifth one. */
+  @media (min-width: 40rem) {
+    .ensemble {
+      grid-template-columns: repeat(auto-fill, minmax(max(12.5rem, (100% - 3 * var(--gap)) / 4), 1fr));
+    }
   }
 
   /* "!nedělat rámečky!" - no border, no card ground. The instruction is about
