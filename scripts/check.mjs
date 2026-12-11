@@ -1217,6 +1217,71 @@ for (const { slug } of productions) {
   );
 }
 
+// "Mohlo by byt u repertoáru u inscenace malý plakát ?" (2026-12-10). Small,
+// whole and beside the text, on the listing and on every production page. The
+// sizes are read off the layout, so a poster that has not loaded yet counts.
+const SMALL_POSTERS = `JSON.stringify([...document.querySelectorAll('.poster-beside')].map((block) => {
+  const img = block.querySelector('.poster-beside__poster img');
+  const text = block.querySelector('.poster-beside__text > *');
+  if (!img) return { slug: block.closest('[data-slug]')?.dataset.slug, src: null };
+  const box = img.getBoundingClientRect();
+  const frame = parseFloat(getComputedStyle(img).borderTopWidth);
+  const range = document.createRange();
+  range.selectNodeContents(text);
+  const firstLine = range.getClientRects()[0];
+  return {
+    slug: block.closest('[data-slug]')?.dataset.slug,
+    href: img.closest('a')?.getAttribute('href') ?? null,
+    src: img.getAttribute('src'),
+    alt: img.alt,
+    frame,
+    share: box.width / innerWidth,
+    shape: (box.width - 2 * frame) / (box.height - 2 * frame),
+    beside: firstLine.left >= box.right && firstLine.top < box.top + box.height / 2,
+  };
+}))`;
+
+function smallPosterProblem(shown, production) {
+  const { slug, poster } = production;
+  if (!shown) return `${slug} has no poster block`;
+  if (shown.src !== (poster?.src ?? null)) return `${slug} shows ${shown.src}, its file says ${poster?.src}`;
+  if (!poster) return null;
+  if (shown.alt !== poster.alt) return `${slug}: the alt text is not the one in its file`;
+  if (Math.abs(shown.shape - poster.width / poster.height) > 0.02) return `${slug}: the poster is cropped or stretched (${shown.shape.toFixed(3)})`;
+  // 3px is the frame she kept on the homepage cards; the bold one she sent back.
+  if (shown.frame > 3) return `${slug}: the frame is ${shown.frame}px, at most 3px`;
+  if (shown.share > 0.4) return `${slug}: the poster takes ${Math.round(shown.share * 100)} % of the screen, which is not small`;
+  if (!shown.beside) return `${slug}: the text must start beside the poster, or the dates are pushed down by its whole height`;
+  return null;
+}
+
+onPage('/repertoar/',
+  'every production has its small poster, whole, beside the text and linked to its page',
+  SMALL_POSTERS,
+  (raw) => {
+    const shown = JSON.parse(raw);
+    for (const production of productions) {
+      const block = shown.find((entry) => entry.slug === production.slug);
+      const problem = smallPosterProblem(block, production);
+      if (problem) return problem;
+      if (production.poster && block.href !== `/repertoar/${production.slug}/`) return `${production.slug}: the poster links to ${block.href}`;
+    }
+    return null;
+  },
+);
+
+for (const production of productions) {
+  onPage(`/repertoar/${production.slug}/`,
+    'the production page has its small poster, whole and beside the text',
+    SMALL_POSTERS,
+    (raw) => {
+      const shown = JSON.parse(raw);
+      if (shown.length !== 1) return `${shown.length} poster blocks, expected 1`;
+      return smallPosterProblem(shown[0], production);
+    },
+  );
+}
+
 onPage('/repertoar/rychle-sipy-a-zahada-klubovny/',
   'šípy page: verbatim quotes, score, alternation, credits, gallery',
   `JSON.stringify({

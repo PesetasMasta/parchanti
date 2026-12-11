@@ -3,6 +3,7 @@ import { getCollection } from 'astro:content';
 import Base from '../../layouts/Base.astro';
 import ProductionTitle from '../../components/ProductionTitle.astro';
 import Playdates from '../../components/Playdates.astro';
+import PosterBeside from '../../components/PosterBeside.astro';
 import { czechDuration, upcoming } from '../../lib/program.js';
 import { siteDates } from '../../lib/site-dates.js';
 
@@ -47,18 +48,20 @@ const measurements = [
         <ProductionTitle titleLead={data.titleLead} titleRest={data.titleRest} />
       </h1>
 
-      {data.blurb && <p class="production__blurb">{data.blurb}</p>}
+      <PosterBeside poster={data.poster} loading="eager">
+        {data.blurb && <p class="production__blurb">{data.blurb}</p>}
 
-      <div class="prose production__annotation">
-        {data.annotation.split('\n\n').map((paragraph) => <p>{paragraph}</p>)}
-      </div>
+        <div class="prose production__annotation">
+          {data.annotation.split('\n\n').map((paragraph) => <p>{paragraph}</p>)}
+        </div>
 
-      <!-- High on the page on purpose: someone reading about a production is
-           usually deciding whether they can go, and the answer to that should
-           not be below the credits. -->
-      <Playdates dates={playdates}>
-        <p><a class="link" href="/program/">Celý program</a></p>
-      </Playdates>
+        <!-- High on the page on purpose: someone reading about a production is
+             usually deciding whether they can go, and the answer to that should
+             not be below the credits. -->
+        <Playdates dates={playdates}>
+          <p><a class="link" href="/program/">Celý program</a></p>
+        </Playdates>
+      </PosterBeside>
 
       <dl class="credits">
         {data.creditsBefore.map((row) => (
@@ -155,6 +158,7 @@ const measurements = [
     max-width: var(--measure);
     font-size: clamp(1.05rem, 1rem + 0.5vw, 1.3rem);
     font-weight: 600;
+    margin: 0 0 1.25rem;
   }
 
   .press {

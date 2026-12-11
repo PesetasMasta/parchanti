@@ -3,6 +3,7 @@ import { getCollection } from 'astro:content';
 import Base from '../../layouts/Base.astro';
 import ProductionTitle from '../../components/ProductionTitle.astro';
 import Playdates from '../../components/Playdates.astro';
+import PosterBeside from '../../components/PosterBeside.astro';
 import { upcoming } from '../../lib/program.js';
 import { siteDates } from '../../lib/site-dates.js';
 
@@ -26,9 +27,11 @@ const datesOf = (slug) => upcomingDates.filter((entry) => entry.slug === slug);
               <ProductionTitle titleLead={production.data.titleLead} titleRest={production.data.titleRest} />
             </a>
           </h2>
-          {production.data.blurb && <p class="production__blurb">{production.data.blurb}</p>}
-          <Playdates dates={datesOf(production.id)} headingLevel={3} />
-          <p><a class="link" href={`/repertoar/${production.id}/`}>Více o inscenaci</a></p>
+          <PosterBeside poster={production.data.poster} href={`/repertoar/${production.id}/`}>
+            {production.data.blurb && <p class="production__blurb">{production.data.blurb}</p>}
+            <Playdates dates={datesOf(production.id)} headingLevel={3} />
+            <p><a class="link" href={`/repertoar/${production.id}/`}>Více o inscenaci</a></p>
+          </PosterBeside>
         </article>
       ))}
     </div>

@@ -1,0 +1,58 @@
+---
+// A production's small poster with its text beside it. Shared by the
+// repertoire listing and the production page, so the two look the same.
+// The poster comes from the production's own file, size included, so a new
+// picture needs no change here. Without a poster only the text renders.
+interface Props {
+  poster?: { src: string; alt: string; width: number; height: number };
+  // On the listing the poster also opens the production. The title and the
+  // link under it already do, so this one is kept from screen readers and the
+  // tab order instead of announcing the same destination a third time.
+  href?: string;
+  loading?: 'lazy' | 'eager';
+}
+
+const { poster, href, loading = 'lazy' } = Astro.props;
+const Frame = href ? 'a' : 'div';
+const linkProps = href ? { href, tabindex: '-1', 'aria-hidden': 'true' } : {};
+---
+<div class="poster-beside">
+  {poster && (
+    <Frame class="poster-beside__poster" {...linkProps}>
+      <img src={poster.src} width={poster.width} height={poster.height} alt={poster.alt} loading={loading} />
+    </Frame>
+  )}
+  <div class="poster-beside__text">
+    <slot />
+  </div>
+</div>
+
+<style>
+  .poster-beside { display: flow-root; }
+
+  .poster-beside__poster {
+    float: left;
+    width: clamp(6.5rem, 28vw, 14rem);
+    margin: 0 clamp(1rem, 3vw, 2rem) 1.5rem 0;
+  }
+
+  /* The whole poster at its own proportions, in the same 3px frame as the
+     homepage cards. */
+  .poster-beside__poster img {
+    display: block;
+    box-sizing: border-box;
+    width: 100%;
+    height: auto;
+    border: 3px solid var(--ink);
+    border-radius: var(--radius-inner);
+  }
+
+  /* On a phone only the first paragraph sits beside the poster and the rest
+     runs under it at full width. */
+  .poster-beside__text > :global(:not(:first-child)) { clear: left; }
+
+  /* With room for it, all of the text keeps to its own column. */
+  @media (min-width: 48rem) {
+    .poster-beside__text { display: flow-root; }
+  }
+</style>
