@@ -458,6 +458,42 @@ const { kind, label, slides } = Astro.props;
     .browser__role { font-size: 0.6rem; }
   }
 
+  /* --- Opening: the menu's beats (2026-12-11, "too aggressive") ----------
+
+     The browser used to be there in one frame. Now the blurred ground fades
+     in first, the row rises into place over it, and the count, the cross and
+     the arrows come last. data-arriving is set on every open and taken off on
+     close, so each open plays it again. Every animation here changes opacity
+     or the slide's own transform, never the card's: the script sets the
+     card's inline transform, and an animation on it would override where it
+     belongs. `backwards`, so once arrived each element is handed back to the
+     rules above. The veil fades by its own opacity, not the dialog's: opacity
+     on the dialog would cut the blur off from the page it blurs. Reduced
+     motion: global.css cancels every animation, and the browser is simply
+     open. */
+  .browser[data-arriving] { animation: browser-ground 260ms ease backwards; }
+
+  .browser[data-arriving] .browser__veil { animation: browser-fade-in 260ms ease backwards; }
+
+  .browser[data-arriving] .browser__slide {
+    animation: browser-rise 380ms cubic-bezier(0.22, 1, 0.36, 1) 80ms backwards;
+  }
+
+  .browser[data-arriving] .browser__bar,
+  .browser[data-arriving] .browser__step { animation: browser-fade-in 260ms ease 180ms backwards; }
+
+  @keyframes browser-ground {
+    from { background-color: transparent; }
+  }
+
+  @keyframes browser-fade-in {
+    from { opacity: 0; }
+  }
+
+  @keyframes browser-rise {
+    from { opacity: 0; transform: translateY(16px) scale(0.96); }
+  }
+
   /* Reduced motion: global.css removes every transition, so the turn and the
      photo change already snap; the slide change is set from script below. */
 </style>
@@ -476,6 +512,7 @@ const { kind, label, slides } = Astro.props;
     const prevButton = dialog.querySelector('[data-browser-prev]');
     const nextButton = dialog.querySelector('[data-browser-next]');
     const veil = dialog.querySelector('[data-browser-veil]');
+    const bar = dialog.querySelector('.browser__bar');
     const calm = matchMedia('(prefers-reduced-motion: reduce)');
 
     let current = 0;
@@ -589,6 +626,7 @@ const { kind, label, slides } = Astro.props;
       const index = slides.findIndex((slide) => slide.dataset.key === key);
       if (index < 0) return false;
       document.documentElement.classList.add('browser-open');
+      dialog.setAttribute('data-arriving', '');
       dialog.showModal();
       for (const slide of slides) if (cardOf(slide)) faces(cardOf(slide));
       current = index;
@@ -608,9 +646,11 @@ const { kind, label, slides } = Astro.props;
       const slide = slides[current];
       if (cardOf(slide)) turn(cardOf(slide), false);
       dialog.close();
+      dialog.removeAttribute('data-arriving');
       dialog.style.removeProperty('--browser-fade');
-      veil.style.removeProperty('transition');
-      dialog.style.removeProperty('transition');
+      for (const element of [veil, dialog, bar, track]) element.style.removeProperty('transition');
+      track.style.removeProperty('opacity');
+      track.style.removeProperty('transform');
       document.documentElement.classList.remove('browser-open');
       if (pushed && !fromHistory) history.back();
       pushed = false;
@@ -638,7 +678,7 @@ const { kind, label, slides } = Astro.props;
     // Escape.
     dialog.addEventListener('cancel', (event) => {
       event.preventDefault();
-      close();
+      leave();
     });
 
     // --- Dragging ---------------------------------------------------------
@@ -653,14 +693,35 @@ const { kind, label, slides } = Astro.props;
     let velocity = 0;
     let velocityY = 0;
 
+    // The ground, the blur and the bar fade out together over `ms`, as the
+    // menu leaves: in one beat.
+    const fadeGround = (ms) => {
+      veil.style.transition = `opacity ${ms}ms ease-in`;
+      bar.style.transition = `opacity ${ms}ms ease-in`;
+      dialog.style.transition = `background-color ${ms}ms ease-in`;
+      dialog.style.setProperty('--browser-fade', '1');
+    };
+
+    // The cross and Escape: the row sinks a little and everything fades,
+    // instead of the browser vanishing in one frame. The back gesture still
+    // closes at once - the phone plays its own animation for that.
+    const leave = () => {
+      if (leaving) return;
+      if (calm.matches) { close(); return; }
+      leaving = true;
+      fadeGround(200);
+      track.style.transition = 'opacity 200ms ease-in, transform 200ms ease-in';
+      track.style.opacity = '0';
+      track.style.transform = 'translateY(10px) scale(0.98)';
+      setTimeout(() => { leaving = false; close(); }, 200);
+    };
+
     // Off the screen the way it was pushed, and the browser closes behind it.
     const dismiss = (direction) => {
       if (calm.matches) { close(); return; }
       leaving = true;
       const mover = movers[current];
-      veil.style.transition = 'opacity 220ms ease-in';
-      dialog.style.transition = 'background-color 220ms ease-in';
-      dialog.style.setProperty('--browser-fade', '1');
+      fadeGround(220);
       mover.style.transition = 'transform 220ms ease-in, opacity 220ms ease-in';
       mover.style.transform = `translate(0, ${direction * window.innerHeight}px) scale(0.75)`;
       mover.style.opacity = '0';
@@ -747,7 +808,7 @@ const { kind, label, slides } = Astro.props;
       const target = event.target;
       const slide = slides[current];
 
-      if (target.closest('[data-browser-close]')) { close(); return; }
+      if (target.closest('[data-browser-close]')) { leave(); return; }
       if (target.closest('[data-browser-prev]')) { show(current - 1); return; }
       if (target.closest('[data-browser-next]')) { show(current + 1); return; }
 

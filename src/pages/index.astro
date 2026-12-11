@@ -501,6 +501,26 @@ const description = 'Kolekce Parchant je nezávislý divadelní soubor ze Studia
   .hero__slide[data-on] .hero__copy > .page__inner > :nth-child(4) { transition-delay: 500ms; }
   .hero__slide[data-on] .hero__copy > .page__inner > :nth-child(5) { transition-delay: 580ms; }
 
+  /* The same beats when the page first opens, where nothing has changed for
+     the transitions above to play: the ink ground, then the photograph, then
+     the copy one line at a time and the controls last. `arrive` is the page
+     entrance in global.css; `backwards` hands each element straight back to
+     the rules above once it has arrived. The hidden slides run it too, unseen
+     under their visibility: hidden. */
+  .hero__photo { animation: arrive-ground 600ms ease backwards; }
+
+  .hero__copy > .page__inner > * { animation: arrive 420ms ease 260ms backwards; }
+  .hero__copy > .page__inner > :nth-child(2) { animation-delay: 340ms; }
+  .hero__copy > .page__inner > :nth-child(3) { animation-delay: 420ms; }
+  .hero__copy > .page__inner > :nth-child(4) { animation-delay: 500ms; }
+  .hero__copy > .page__inner > :nth-child(5) { animation-delay: 580ms; }
+
+  .hero__controls { animation: arrive 420ms ease 660ms backwards; }
+
+  @keyframes arrive-ground {
+    from { opacity: 0; }
+  }
+
   .hero__controls {
     position: absolute;
     z-index: 2;

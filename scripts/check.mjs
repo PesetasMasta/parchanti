@@ -1967,6 +1967,96 @@ try {
     });
   });
 
+  // Arriving softly (global.css): pages cross-fade between each other, and a
+  // photograph stays hidden until it has loaded, then fades in. Under reduced
+  // motion the page fade is off, and the photographs simply appear.
+  const viewTransitionNavigation = `(() => {
+    const found = [];
+    const walk = (rules) => {
+      for (const rule of rules) {
+        if (rule.constructor.name === 'CSSViewTransitionRule') found.push(rule.navigation);
+        else if (rule.cssRules && (!rule.media || matchMedia(rule.media.mediaText).matches)) walk(rule.cssRules);
+      }
+    };
+    for (const sheet of document.styleSheets) walk(sheet.cssRules);
+    return found.at(-1) ?? null;
+  })()`;
+  const photographState = `(async () => {
+    const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+    const images = [...document.querySelectorAll('main img')];
+    for (let attempt = 0; attempt < 60 && images.some((img) => img.complete && !img.hasAttribute('data-loaded')); attempt += 1) await wait(50);
+    await wait(700);
+    const own = (img) => img.closest('.hero__photo, .browser__stack');
+    return {
+      flagged: document.documentElement.hasAttribute('data-img-fade'),
+      unmarked: images.filter((img) => img.complete && !img.hasAttribute('data-loaded')).length,
+      hiddenLoaded: images.filter((img) => img.complete && !own(img) && getComputedStyle(img).opacity !== '1').length,
+      visibleUnloaded: images.filter((img) => !img.complete && getComputedStyle(img).opacity !== '0').length,
+      unloaded: images.filter((img) => !img.complete).length,
+      duration: images.find((img) => !own(img)) ? getComputedStyle(images.find((img) => !own(img))).transitionDuration : null,
+    };
+  })()`;
+  await withBrowser(async (visit) => {
+    for (const reducedMotion of [false, true]) {
+      const tag = reducedMotion ? 'reduced-motion /fotky/' : '390px /fotky/';
+      await visit(`http://127.0.0.1:${PORT}/fotky/`, { width: 390, height: 844, reducedMotion }, async (evaluate) => {
+        const navigation = await evaluate(viewTransitionNavigation);
+        const expected = reducedMotion ? 'none' : 'auto';
+        const fadeProblem = navigation === expected ? null : `@view-transition navigation is ${navigation}, expected ${expected}`;
+        console.log(`${fadeProblem ? 'FAIL' : 'pass'}  [${tag}] pages ${reducedMotion ? 'cut' : 'cross-fade'} between each other${fadeProblem ? ` — ${fadeProblem}` : ''}`);
+        if (fadeProblem) failures.push(`[${tag}] page fade`);
+
+        const blocks = await evaluate(`[...document.querySelectorAll('main > section > .page__inner > *')]
+          .map((block) => { const style = getComputedStyle(block); return { name: style.animationName, delay: parseFloat(style.animationDelay) }; })`);
+        const delays = blocks.map((block) => block.delay);
+        const riseProblem = blocks.length < 2 ? `only ${blocks.length} block(s) to arrive`
+          : reducedMotion ? (blocks.some((block) => block.name !== 'none') ? 'blocks still animate under reduced motion' : null)
+            : blocks.some((block) => block.name !== 'arrive') ? `blocks animate with ${blocks.map((block) => block.name).join(', ')}`
+              : delays.some((delay, index) => index > 0 && delay <= delays[index - 1]) ? `the blocks do not arrive one after another (delays ${delays.join(', ')}s)` : null;
+        console.log(`${riseProblem ? 'FAIL' : 'pass'}  [${tag}] the page's blocks ${reducedMotion ? 'are simply there' : 'rise in one after another'}${riseProblem ? ` — ${riseProblem}` : ''}`);
+        if (riseProblem) failures.push(`[${tag}] page blocks arrive`);
+
+        const s = await evaluate(photographState);
+        const photoProblem = !s.flagged ? 'the head script did not set data-img-fade'
+          : s.unmarked ? `${s.unmarked} loaded photograph(s) never marked as loaded`
+            : s.hiddenLoaded ? `${s.hiddenLoaded} loaded photograph(s) still not fully visible`
+              : s.visibleUnloaded ? `${s.visibleUnloaded} photograph(s) showing before they have loaded`
+                : s.unloaded === 0 ? 'no photograph below the fold was still waiting, so the hold went untested'
+                  : reducedMotion && !/^0s(, 0s)*$/.test(s.duration) ? `photographs fade over ${s.duration}`
+                    : !reducedMotion && s.duration === '0s' ? 'photographs appear without a fade'
+                      : null;
+        console.log(`${photoProblem ? 'FAIL' : 'pass'}  [${tag}] photographs wait until loaded, then ${reducedMotion ? 'appear' : 'fade in'}${photoProblem ? ` — ${photoProblem}` : ''}`);
+        if (photoProblem) failures.push(`[${tag}] photograph fade`);
+      });
+
+      // A block below the first screen waits to be scrolled to, then rises in
+      // there: the homepage's card deck used to finish arriving out of sight.
+      const homeTag = reducedMotion ? 'reduced-motion /' : '390px /';
+      await visit(`http://127.0.0.1:${PORT}/`, { width: 390, height: 844, reducedMotion }, async (evaluate) => {
+        const deck = await evaluate(`(async () => {
+          const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+          const stage = document.querySelector('.deck-stage');
+          const before = { marked: stage.hasAttribute('data-below'), opacity: getComputedStyle(stage).opacity };
+          const marked = document.querySelectorAll('main [data-below]').length;
+          stage.scrollIntoView({ block: 'center' });
+          await wait(80);
+          const rising = getComputedStyle(stage).animationName;
+          await wait(900);
+          const after = { marked: stage.hasAttribute('data-below'), opacity: getComputedStyle(stage).opacity };
+          window.scrollTo(0, 0);
+          return { before, marked, rising, after };
+        })()`);
+        const deckProblem = reducedMotion
+          ? (deck.marked ? `${deck.marked} block(s) held back under reduced motion` : null)
+          : !deck.before.marked || deck.before.opacity !== '0' ? `the deck was not waiting below the screen (${JSON.stringify(deck.before)})`
+            : deck.rising !== 'arrive' ? `scrolled to, the deck animates with ${deck.rising}`
+              : deck.after.marked || deck.after.opacity !== '1' ? `the deck did not arrive (${JSON.stringify(deck.after)})` : null;
+        console.log(`${deckProblem ? 'FAIL' : 'pass'}  [${homeTag}] the card deck ${reducedMotion ? 'is there without waiting' : 'rises in when scrolled to'}${deckProblem ? ` — ${deckProblem}` : ''}`);
+        if (deckProblem) failures.push(`[${homeTag}] deck arrives on scroll`);
+      });
+    }
+  });
+
   // The masthead must shrink with the scroll, not flip between two sizes at a
   // threshold. Measured at the midpoint of the condense range: a stepped
   // implementation reads as fully expanded or fully condensed there, a
@@ -2381,6 +2471,46 @@ try {
           s.open ? 'the browser is still open'
             : s.focus.opens !== shown[0].slug || s.focus.photo !== '3' ? `focus is on ${JSON.stringify(s.focus)}, expected the fourth thumbnail` : null);
       }));
+
+      // Opening and closing take the menu's beats: the ground fades in, the
+      // row rises over it, and the cross fades it all out rather than the
+      // browser vanishing in one frame. Under reduced motion both snap.
+      const openAndClose = `(async () => {
+        const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+        const dialog = document.querySelector('[data-browser]');
+        document.querySelector('[data-browser-open]').click();
+        await wait(30);
+        const slide = dialog.querySelector('.browser__slide:not([inert])');
+        const opening = {
+          ground: getComputedStyle(dialog).animationName,
+          veil: getComputedStyle(dialog.querySelector('.browser__veil')).animationName,
+          row: getComputedStyle(slide).animationName,
+          bar: getComputedStyle(dialog.querySelector('.browser__bar')).animationName,
+        };
+        await wait(700);
+        const settled = { opacity: getComputedStyle(slide).opacity, transform: getComputedStyle(slide).transform };
+        dialog.querySelector('[data-browser-close]').click();
+        await wait(60);
+        const leaving = { open: dialog.open, opacity: +getComputedStyle(dialog.querySelector('[data-browser-track]')).opacity };
+        await wait(400);
+        return { opening, settled, leaving, closed: !dialog.open, arriving: dialog.hasAttribute('data-arriving') };
+      })()`;
+      for (const reducedMotion of [false, true]) {
+        const tag = reducedMotion ? 'reduced-motion /fotky/' : '390px /fotky/';
+        await visit(`http://127.0.0.1:${PORT}/fotky/`, { width: 390, height: 844, reducedMotion }, guarded(`[${tag}] photo browser opening`, async (evaluate) => {
+          const s = await evaluate(openAndClose);
+          const names = Object.values(s.opening);
+          report(`[${tag}] the browser ${reducedMotion ? 'opens at once' : 'opens in beats: ground, then the row, then the bar'}`,
+            reducedMotion ? (names.some((name) => name !== 'none') ? `it still animates (${names.join(', ')})` : null)
+              : names.join(', ') !== 'browser-ground, browser-fade-in, browser-rise, browser-fade-in' ? `animations were ${names.join(', ')}`
+                : s.settled.opacity !== '1' || s.settled.transform !== 'none' ? `the row did not settle (${JSON.stringify(s.settled)})` : null);
+          report(`[${tag}] the cross ${reducedMotion ? 'closes it at once' : 'fades it out, then closes it'}`,
+            !s.closed ? 'the browser is still open'
+              : s.arriving ? 'data-arriving was left on, so the next open would not play'
+                : reducedMotion ? (s.leaving.open ? 'it lingered open under reduced motion' : null)
+                  : !s.leaving.open || !(s.leaving.opacity < 1) ? `it closed in one frame (${JSON.stringify(s.leaving)})` : null);
+        }));
+      }
 
       // Reduced motion: the row, the turn and the photo change all snap.
       await visit(`http://127.0.0.1:${PORT}/soubor/`, { width: 390, height: 844, reducedMotion: true }, guarded('[reduced-motion /soubor/] photo browser', async (evaluate, screenshot, cdp) => {

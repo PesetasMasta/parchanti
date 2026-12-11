@@ -50,6 +50,24 @@ const pageUrl = new URL(currentPath, Astro.site);
   {!isErrorPage && <link rel="canonical" href={pageUrl} />}
   <link rel="sitemap" href="/sitemap-index.xml" />
 
+  <!-- Photographs fade in once loaded (global.css, "arriving softly"). Inline
+       and in the head so the listener exists before the first <img> is
+       parsed: load does not bubble, but a capturing listener on the document
+       still hears it, for images added later too. An image that fails is
+       marked as well, so its alt text shows. The sweep after parsing catches
+       anything already complete. -->
+  <script is:inline>{
+    document.documentElement.setAttribute('data-img-fade', '');
+    const markLoaded = (event) => {
+      if (event.target instanceof HTMLImageElement) event.target.setAttribute('data-loaded', '');
+    };
+    document.addEventListener('load', markLoaded, true);
+    document.addEventListener('error', markLoaded, true);
+    document.addEventListener('DOMContentLoaded', () => {
+      for (const img of document.images) if (img.complete) img.setAttribute('data-loaded', '');
+    });
+  }</script>
+
   <meta property="og:type" content="website" />
   <meta property="og:locale" content="cs_CZ" />
   <meta property="og:site_name" content="Kolekce Parchant" />
@@ -196,6 +214,28 @@ const pageUrl = new URL(currentPath, Astro.site);
   // reclaimed. Its [data-condensed] rules outrank the scroll-driven ones on
   // specificity, so nothing has to be undone.
   const wantsStillness = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // Blocks below the first screen arrive when they are scrolled to, not on
+  // load (global.css, "arriving softly"): the entrance used to play out of
+  // sight, so the homepage's card deck was simply there by the time anyone
+  // reached it. Only this script ever hides a block, so without it - or under
+  // reduced motion, where it does not run - every block is just there. The
+  // reveal starts a little inside the screen, so the rise is seen.
+  if (!wantsStillness) {
+    const blocks = [...document.querySelectorAll('main > section > .page__inner > *')]
+      .filter((block) => block.getBoundingClientRect().top >= innerHeight);
+    const reveal = new IntersectionObserver((entries) => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        entry.target.removeAttribute('data-below');
+        reveal.unobserve(entry.target);
+      }
+    }, { rootMargin: '0px 0px -8% 0px' });
+    for (const block of blocks) {
+      block.setAttribute('data-below', '');
+      reveal.observe(block);
+    }
+  }
   if (wantsStillness || !CSS.supports('animation-timeline', 'scroll()')) {
     const masthead = document.querySelector('.masthead');
     new IntersectionObserver(([entry]) => {

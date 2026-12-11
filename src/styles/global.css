@@ -285,6 +285,72 @@ img { max-width: 100%; height: auto; }
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
 
+/* --- arriving softly: a page opens the way the menu does -----------------
+
+   Moving between pages used to cut from one to the next, and photographs
+   painted in as they arrived, progressive JPEGs in coarse blocks first. Now a
+   page arrives in the menu's two beats (client, 2026-12-11: "behave like a
+   menu appears"): the ground cross-fades in, then the blocks of the page rise
+   into place one after another. A photograph is held back until it has loaded
+   and then fades in.
+
+   The page fade is not split up: naming the masthead would lift it above the
+   open menu for the length of the fade, and the menu is where most moves
+   start. Browsers without cross-document view transitions keep the plain cut.
+
+   The `*` rule above does not reach the ::view-transition pseudo-elements, so
+   reduced motion switches the page fade off here on its own. */
+@view-transition { navigation: auto; }
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 260ms;
+  animation-timing-function: ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  @view-transition { navigation: none; }
+}
+
+/* The second beat: the menu's lines, one block of the page at a time - the
+   heading, then each block under it, 60ms apart, starting as the menu's first
+   line does. `backwards`, not `both`: once a block has arrived the animation
+   lets go of it, so nothing is left holding an opacity or a transform that
+   the page's own rules mean to set. Every page is section.page > .page__inner
+   > blocks; the homepage's hero copy sits deeper and arrives on its own
+   (index.astro). Reduced motion cancels it with every other animation, so
+   there the page is simply there. */
+@keyframes arrive {
+  from { opacity: 0; transform: translateY(10px); }
+}
+
+main > section > .page__inner > * {
+  animation: arrive 300ms ease 170ms backwards;
+}
+
+main > section > .page__inner > :nth-child(2) { animation-delay: 230ms; }
+main > section > .page__inner > :nth-child(3) { animation-delay: 290ms; }
+main > section > .page__inner > :nth-child(4) { animation-delay: 350ms; }
+main > section > .page__inner > :nth-child(5) { animation-delay: 410ms; }
+main > section > .page__inner > :nth-child(n + 6) { animation-delay: 470ms; }
+
+/* A block below the first screen waits for the reader instead (Base.astro
+   marks it). Taking the animation off while it waits is what lets it play
+   again from the start the moment the mark comes off. */
+main > section > .page__inner > [data-below] {
+  opacity: 0;
+  animation-name: none;
+}
+
+/* Only once the head script has set data-img-fade, so without JavaScript no
+   photograph is ever hidden. !important because a photograph that has not
+   arrived must stay hidden whatever its component says (the hero and the
+   photo browser set their own opacity); once loaded those rules take over
+   again, with their own transitions. The default transition sits in :where()
+   so any component's own transition wins over it. */
+html[data-img-fade] img:not([data-loaded]) { opacity: 0 !important; }
+:where(html[data-img-fade] img) { transition: opacity 500ms ease; }
+
 /* --- masthead: full lockup at top, mark + Menu once scrolled -------------
 
    Fixed, not sticky, and paired with .masthead-space below. Sticky kept the
