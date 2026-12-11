@@ -32,7 +32,9 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
-          node-version: 22
+          # A range, not plain 22: that accepts whatever 22 the runner has
+          # cached, and Astro 7.5 refuses to build on anything older than this.
+          node-version: ^22.23.4
           cache: npm
       - run: npm ci
       # Keeps the committed cache if GoOut fails, so a bad feed never breaks
