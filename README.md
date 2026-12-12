@@ -70,8 +70,11 @@ Vstupenky bubble, white on red at 7.5:1. Text never names a colour — it takes
 `check.mjs` enforces WCAG contrast transitively on every page at 320px and
 390px, and asserts that the red stays where it is.
 
-Deliberately single-theme. A printed poster is paper, so there is no dark mode:
-`color-scheme: only light`.
+Light by default: the printed-poster paper the client approved, and what every
+first visit shows. A dark theme is an opt-in from the switch in the footer,
+added 2026-12-12 on the developer's initiative, remembered per device under
+`parchant-theme`. It swaps `--ink` and `--white`; shadows, the red chip's ring
+and the menu stay as they are (see the dark block at the end of `global.css`).
 
 Type is self-hosted Cutive Mono (display) and Archivo (body) — two woff2
 subsets each, latin and latin-ext. Ultra and Archivo Black are both retired.

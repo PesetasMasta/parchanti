@@ -69,7 +69,9 @@
    White never sits on the paper; that ground takes ink.
    scripts/check.mjs enforces the contrast on every page, at 320px and 390px.
 
-   Deliberately single-theme: printed poster, paper, no dark mode.
+   Light is the default and the client's approved site: printed poster,
+   paper. A dark theme is an opt-in from the footer switch (2026-12-12, the
+   developer's own idea); it lives in one block at the end of this file.
    --------------------------------------------------------------------------- */
 :root {
   color-scheme: only light;
@@ -116,6 +118,7 @@
      photographs, which do not change with the theme. These two never move. */
   --always-dark-rgb: 30 27 20;
   --always-white: #FFFFFF;
+  --paper-rgb: 255 255 255;  /* --white as channels, for the photo browser's tint */
 
   /* The frames round cards, boxes and posters. Their own token so the dark
      theme can draw them thinner and softer; a full-strength light frame on
@@ -1189,4 +1192,50 @@ html[data-img-fade] img:not([data-loaded]) { opacity: 0 !important; }
   border-radius: var(--radius-card);
   font-size: 0.9rem;
   font-weight: 700;
+}
+
+/* --- the dark theme ---------------------------------------------------------
+
+   An opt-in from the footer switch (2026-12-12), stored on the device and set
+   on <html> by the head script before the first paint. Light stays the
+   default: it is the site the client approved.
+
+   It is the light site inverted: --ink and --white trade places, so the
+   ground, the text, the cards, the buttons, and the hero and footer bands
+   all turn over together. The text is not the paper's pure white but a
+   warm off-white, easier on the eyes the theme exists for.
+
+   What does not turn over: shadows and the red chip's ring (--always-*,
+   in :root), and the menu, which stays exactly as it is in light mode
+   ("let's menu be the same, it's the only normal looking in light mode").
+   The frames go thinner and to a mid grey: full-strength off-white read
+   too bold on the dark ground, a dim grey too faint.
+
+   scripts/check.mjs visits every page again with dark chosen. */
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --ink-rgb: 236 234 228;
+  --white: #1E1B14;
+  --paper-rgb: 30 27 20;
+  --ground-deep: #2E2A22;
+  --masthead-bg: rgb(30 27 20 / 0.90);
+  --frame: #8F897E;
+  --frame-width: 2px;
+  /* Past the end of the page Safari shows the root, and the footer above
+     that edge is light now. See the html rule near the top of this file. */
+  background-color: rgb(236 234 228);
+}
+
+/* The menu, and the dark room the photographs open in on /fotky/, keep the
+   light theme's reading. Tokens built from --ink-rgb and --white resolve
+   where they are declared, at the root, so they are declared again here or
+   they would keep the dark theme's values. */
+html[data-theme="dark"] :is(.nav, .browser[data-kind='photos']) {
+  --ink-rgb: 30 27 20;
+  --white: #FFFFFF;
+  --paper-rgb: 255 255 255;
+  --ink: rgb(var(--ink-rgb));
+  --paper: var(--white);
+  --button-bg: var(--ink);
+  --button-text: var(--white);
 }

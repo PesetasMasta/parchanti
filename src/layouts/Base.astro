@@ -40,8 +40,20 @@ const pageUrl = new URL(currentPath, Astro.site);
        theme-color outright and tints its bars by sampling the page's own CSS
        instead; the masthead carries a white top ramp for that reader, so this
        states the same white the ramp paints and the two agree. Not --ground:
-       it answers to the bar, which is what the strip sits against. -->
+       it answers to the bar, which is what the strip sits against. It
+       follows the theme: the script below and the footer switch set it. -->
   <meta name="theme-color" content="#FFFFFF" />
+  <!-- The dark theme, if this device chose it, before anything paints: a
+       classic inline script ahead of the styles, so the first frame is
+       already dark. Storage can throw (Safari private mode); light it is. -->
+  <script is:inline>
+    try {
+      if (localStorage.getItem('parchant-theme') === 'dark') {
+        document.documentElement.dataset.theme = 'dark';
+        document.querySelector('meta[name="theme-color"]').content = '#1E1B14';
+      }
+    } catch {}
+  </script>
   <!-- Cast names are still unverified against the company's own list. -->
   <meta name="robots" content="noindex, nofollow" />
   <title>{title}</title>

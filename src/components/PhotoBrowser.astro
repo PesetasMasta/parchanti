@@ -159,8 +159,8 @@ const { kind, label, slides } = Astro.props;
        as a card is dragged away to close - --browser-fade is set from
        script. On the dialog itself rather than on the veil, so it is the
        ground of the bar and the arrows, which check.mjs's contrast check
-       reads. 255 255 255 is --white, the paper. */
-    --ground-rgb: 255 255 255;
+       reads. --paper-rgb is the paper as channels, dark in the dark theme. */
+    --ground-rgb: var(--paper-rgb);
     --tint: 0.55;
     background: rgb(var(--ground-rgb) / calc(var(--tint) * (1 - var(--browser-fade, 0))));
     color: var(--ink);

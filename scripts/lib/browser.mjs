@@ -107,7 +107,19 @@ export async function withBrowser(fn) {
     await client.send('Page.enable', {}, sessionId);
 
     const visit = async (url, options, pageFn) => {
-      const { width = 390, height = 844, mobile = true, settle = 600, reducedMotion = false } = options ?? {};
+      const { width = 390, height = 844, mobile = true, settle = 600, reducedMotion = false, theme = 'light' } = options ?? {};
+
+      // The dark theme is a stored choice, read by the page's head script
+      // before anything paints. Stored here before the page's own scripts
+      // run, the way a returning visitor would arrive. The first-frame probe
+      // records what the first paint saw, which is the no-flash promise.
+      // Light clears the key, since the profile outlives a visit.
+      const { identifier: themeScript } = await client.send('Page.addScriptToEvaluateOnNewDocument', {
+        source: theme === 'dark'
+          ? `try { localStorage.setItem('parchant-theme', 'dark'); } catch {}
+             requestAnimationFrame(() => { window.__firstFrameTheme = document.documentElement.dataset.theme ?? null; });`
+          : `try { localStorage.removeItem('parchant-theme'); } catch {}`,
+      }, sessionId);
 
       await client.send('Emulation.setDeviceMetricsOverride', {
         width, height, deviceScaleFactor: 2, mobile,
@@ -121,6 +133,7 @@ export async function withBrowser(fn) {
       const loaded = client.once((message) => message.method === 'Page.loadEventFired');
       await client.send('Page.navigate', { url }, sessionId);
       await loaded;
+      await client.send('Page.removeScriptToEvaluateOnNewDocument', { identifier: themeScript }, sessionId);
       await wait(settle);
 
       const evaluate = async (expression) => {

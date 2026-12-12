@@ -230,9 +230,11 @@ generic(
   },
 );
 
-generic(
-  'text meets WCAG contrast against its ground',
-  `(() => {
+// Text contrast inside `scope`, an expression for the document or one element
+// of it. Shared by the light pass and the dark one, and scoped to the open menu
+// or photo browser when those are what is being read.
+function contrastExpression(scope = 'document') {
+  return `(() => {
     const channel = (value) => {
       const c = value / 255;
       return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
@@ -254,7 +256,7 @@ generic(
     };
 
     const problems = [];
-    for (const el of document.querySelectorAll('p, li, a, dd, dt, figcaption, small, span, h1, h2, h3, button, blockquote, footer')) {
+    for (const el of ${scope}.querySelectorAll('p, li, a, dd, dt, figcaption, small, span, h1, h2, h3, button, blockquote, footer')) {
       if (!el.textContent.trim()) continue;
       if (el.querySelector('p, li, h1, h2, h3, blockquote')) continue; // containers, not leaves
       const style = getComputedStyle(el);
@@ -270,12 +272,15 @@ generic(
       }
     }
     return JSON.stringify([...new Set(problems)].slice(0, 10));
-  })()`,
-  (raw) => {
-    const problems = JSON.parse(raw);
-    return problems.length ? problems.join('; ') : null;
-  },
-);
+  })()`;
+}
+
+function verifyContrast(raw) {
+  const problems = JSON.parse(raw);
+  return problems.length ? problems.join('; ') : null;
+}
+
+generic('text meets WCAG contrast against its ground', contrastExpression(), verifyContrast);
 
 // The colour iOS Safari paints past the end of the page and in the strip under
 // its bottom toolbar. WebKit does not read html alone: it blends the body's
@@ -314,6 +319,176 @@ generic(
     if (seams.some((gap) => Math.abs(gap) > 0.5)) return `ink shows between the grounded boxes: gaps of ${seams.join('px and ')}px`;
     return null;
   },
+);
+
+// --- The dark theme (2026-12-12): an opt-in from the footer, stored on the
+// device. Every route is visited again with the choice already stored, at
+// both widths, and these run there instead of the light checks.
+const DARK_CHECKS = [];
+const DARK_PAGE_CHECKS = {};
+function dark(name, expression, verify) {
+  DARK_CHECKS.push({ name, expression, verify });
+}
+function darkOnPage(route, name, expression, verify) {
+  (DARK_PAGE_CHECKS[route] ??= []).push({ name, expression, verify });
+}
+
+// No flash of white for someone who chose dark: the first frame already has
+// the theme, which only a classic script in the head, ahead of the styles,
+// can promise. A module or deferred script would run after the first paint.
+dark(
+  'dark: theme applied before first paint',
+  `JSON.stringify({
+    firstFrame: window.__firstFrameTheme ?? null,
+    script: (() => {
+      const first = document.head.querySelector('script');
+      return first ? { src: first.hasAttribute('src'), type: first.type, reads: first.textContent.includes('parchant-theme') } : null;
+    })(),
+    beforeStyles: (() => {
+      const first = document.head.querySelector('script');
+      const style = document.head.querySelector('link[rel="stylesheet"], style');
+      return !!first && (!style || !!(first.compareDocumentPosition(style) & Node.DOCUMENT_POSITION_FOLLOWING));
+    })(),
+  })`,
+  (raw) => {
+    const { firstFrame, script, beforeStyles } = JSON.parse(raw);
+    if (firstFrame !== 'dark') return `the first frame painted with theme ${firstFrame}`;
+    if (!script || script.src || script.type === 'module' || !script.reads) return `the head's first script is not the inline theme script: ${JSON.stringify(script)}`;
+    if (!beforeStyles) return 'the theme script comes after the styles';
+    return null;
+  },
+);
+
+dark('dark: text meets WCAG contrast against its ground', contrastExpression(), verifyContrast);
+
+// The footer turns light in dark, so the colour Safari extends past it must
+// turn with it, or a dark strip shows under a light footer.
+dark(
+  'dark: the ground past the end of the page is the footer',
+  `(() => {
+    const channels = (el) => {
+      const [r, g, b, a = 1] = getComputedStyle(el).backgroundColor.match(/[\\d.]+/g).map(Number);
+      return { rgb: [r, g, b], alpha: a };
+    };
+    const html = channels(document.documentElement);
+    const body = channels(document.body);
+    const blended = html.rgb.map((value, i) => Math.round(body.rgb[i] * body.alpha + value * (1 - body.alpha)));
+    return JSON.stringify({
+      extended: 'rgb(' + blended.join(', ') + ')',
+      main: getComputedStyle(document.querySelector('main')).backgroundColor,
+      spacer: getComputedStyle(document.querySelector('.masthead-space')).backgroundColor,
+      footer: getComputedStyle(document.querySelector('.footer')).backgroundColor,
+      seams: [
+        [document.querySelector('.masthead-space'), document.querySelector('main')],
+        [document.querySelector('main'), document.querySelector('.footer')],
+      ].map(([above, below]) => below.getBoundingClientRect().top - above.getBoundingClientRect().bottom),
+    });
+  })()`,
+  (raw) => {
+    const LIGHT = 'rgb(236, 234, 228)';
+    const DARK = 'rgb(30, 27, 20)';
+    const { extended, main, spacer, footer, seams } = JSON.parse(raw);
+    if (footer !== LIGHT) return `the footer is ${footer}, not inverted to ${LIGHT}`;
+    if (extended !== LIGHT) return `Safari would extend ${extended} past the footer, not ${LIGHT}`;
+    if (main !== DARK) return `main is ${main}, not the dark ground`;
+    if (spacer !== DARK) return `the masthead spacer is ${spacer}, not the dark ground`;
+    if (seams.some((gap) => Math.abs(gap) > 0.5)) return `the root shows between the grounded boxes: gaps of ${seams.join('px and ')}px`;
+    return null;
+  },
+);
+
+// Colour on this site means a photograph, a poster or a person; the theme
+// never touches them.
+dark(
+  'dark: no image carries a filter',
+  `JSON.stringify([...document.querySelectorAll('img')].filter((img) => getComputedStyle(img).filter !== 'none').map((img) => img.src))`,
+  (raw) => {
+    const filtered = JSON.parse(raw);
+    return filtered.length ? `filtered: ${filtered.slice(0, 3).join(', ')}` : null;
+  },
+);
+
+dark(
+  'dark: color-scheme and theme-color follow',
+  `JSON.stringify({
+    scheme: getComputedStyle(document.documentElement).colorScheme,
+    meta: document.querySelector('meta[name="theme-color"]').content,
+  })`,
+  (raw) => {
+    const { scheme, meta } = JSON.parse(raw);
+    if (scheme !== 'dark') return `color-scheme is ${scheme}`;
+    if (meta !== '#1E1B14') return `theme-color is ${meta}`;
+    return null;
+  },
+);
+
+// Settled in the browser peek with the developer: the hero and the footer
+// invert with the page, and frames go thinner and softer than the text.
+darkOnPage(
+  '/',
+  'dark: the hero inverts and the frames soften',
+  `JSON.stringify({
+    hero: getComputedStyle(document.querySelector('.hero')).backgroundColor,
+    frame: (() => {
+      const card = getComputedStyle(document.querySelector('.production-card'));
+      return card.borderTopWidth + ' ' + card.borderTopColor;
+    })(),
+  })`,
+  (raw) => {
+    const { hero, frame } = JSON.parse(raw);
+    if (hero !== 'rgb(236, 234, 228)') return `the hero is ${hero}`;
+    if (frame !== '2px rgb(143, 137, 126)') return `a repertoire card's frame is ${frame}`;
+    return null;
+  },
+);
+
+// The red chip sits on a white ring whatever the card does; in dark that ring
+// is the one white that must not follow --white.
+darkOnPage(
+  '/',
+  'dark: the Vstupenky chip keeps its white ring',
+  `(() => {
+    const chip = document.querySelector('.ticket__bubble--tickets');
+    return chip ? getComputedStyle(chip).boxShadow : null;
+  })()`,
+  (shadow) => {
+    if (!shadow) return nothingToPlayOr('no Vstupenky chip on the page');
+    return shadow.startsWith('rgb(255, 255, 255)') ? null : `the ring is ${shadow.split(' 0px')[0]}`;
+  },
+);
+
+// The menu stays exactly as it is in light mode (2026-12-12: "let's menu be
+// the same, it's the only normal looking in light mode").
+darkOnPage(
+  '/',
+  'dark: the menu is unchanged',
+  `(async () => {
+    document.querySelector('.burger').click();
+    await new Promise((resolve) => setTimeout(resolve, 400));
+    const nav = document.querySelector('.nav');
+    const result = {
+      background: getComputedStyle(nav).backgroundColor,
+      contrast: ${contrastExpression("document.querySelector('.nav')")},
+    };
+    document.querySelector('.burger').click();
+    return JSON.stringify(result);
+  })()`,
+  (raw) => {
+    const { background, contrast } = JSON.parse(raw);
+    if (!background.startsWith('rgba(30, 27, 20')) return `the open menu is ${background}, not the light theme's ink`;
+    return verifyContrast(contrast);
+  },
+);
+
+darkOnPage(
+  '/soubor/',
+  'dark: the photo browser reads',
+  `(async () => {
+    document.querySelector('[data-browser-open]').click();
+    await new Promise((resolve) => setTimeout(resolve, 600));
+    return ${contrastExpression("document.querySelector('[data-browser]')")};
+  })()`,
+  verifyContrast,
 );
 
 generic(
@@ -1886,6 +2061,29 @@ try {
         const url = `http://127.0.0.1:${PORT}${route}`;
         const pageChecks = [...GENERIC_CHECKS, ...(PAGE_CHECKS[route] ?? [])];
         await visit(url, { width, height: 844 }, async (evaluate) => {
+          for (const { name, expression, verify } of pageChecks) {
+            let problem;
+            try {
+              problem = verify(await evaluate(expression));
+            } catch (error) {
+              problem = error.message;
+            }
+            const label = `[${width}px ${route}] ${name}`;
+            console.log(`${problem ? 'FAIL' : 'pass'}  ${label}${problem ? ` — ${problem}` : ''}`);
+            if (problem) failures.push(label);
+          }
+        });
+      }
+    });
+  }
+
+  // The dark pass: every route again, with dark already chosen.
+  for (const width of widths) {
+    await withBrowser(async (visit) => {
+      for (const route of EXPECTED_ROUTES) {
+        const url = `http://127.0.0.1:${PORT}${route}`;
+        const pageChecks = [...DARK_CHECKS, ...(DARK_PAGE_CHECKS[route] ?? [])];
+        await visit(url, { width, height: 844, theme: 'dark' }, async (evaluate) => {
           for (const { name, expression, verify } of pageChecks) {
             let problem;
             try {
