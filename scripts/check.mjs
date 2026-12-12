@@ -2695,14 +2695,14 @@ try {
       await cdp('Input.dispatchKeyEvent', { type: 'keyUp', key, code: key, windowsVirtualKeyCode: code });
       await pause(450);
     };
-    const swipe = async (cdp, { x, y }, dx, dy = 0) => {
+    const swipe = async (cdp, { x, y }, dx, dy = 0, settle = 450) => {
       await cdp('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
       for (let step = 1; step <= 12; step += 1) {
         await cdp('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x + (dx * step) / 12, y: y + (dy * step) / 12 }] });
         await pause(16);
       }
       await cdp('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-      await pause(450);
+      await pause(settle);
     };
     const state = `(() => {
       const dialog = document.querySelector('[data-browser]');
@@ -2797,14 +2797,48 @@ try {
             : s.locked ? 'the page is still locked'
               : s.focus.opens !== first[2].id ? `focus is on ${JSON.stringify(s.focus)}, expected ${first[2].id}'s portrait` : null);
 
-        // Dragged down off the screen, the card closes the browser.
+        // Dragged down off the screen, the card closes the browser, and the
+        // neighbours fade out with it rather than vanishing when it closes.
         await evaluate(`document.querySelector('[data-browser-open="${first[0].id}"]').scrollIntoView({ block: 'center' })`);
         await tap(cdp, await centreOf(evaluate, `[data-browser-open="${first[0].id}"] img`));
-        await swipe(cdp, await centreOf(evaluate, '[data-browser-viewport]'), 0, 220);
+        await swipe(cdp, await centreOf(evaluate, '[data-browser-viewport]'), 0, 220, 60);
+        const neighbours = await evaluate(`(() => {
+          const slides = [...document.querySelectorAll('[data-browser] .browser__slide')];
+          const front = slides.findIndex((slide) => !slide.inert);
+          const next = slides[front + 1].firstElementChild;
+          return { opacity: next.style.opacity, transition: next.style.transition };
+        })()`);
+        await pause(450);
         s = await evaluate(state);
         report('[390px /soubor/] a drag down closes the browser and focus returns to the portrait',
           s.open ? 'the browser is still open after the drag'
             : s.focus.opens !== first[0].id ? `focus is on ${JSON.stringify(s.focus)}, expected ${first[0].id}'s portrait` : null);
+        report('[390px /soubor/] the neighbours fade out with the card dragged away',
+          neighbours.opacity !== '0' ? `the next card stays at opacity ${neighbours.opacity} while the browser closes`
+            : !/opacity/.test(neighbours.transition) ? `the next card does not fade (transition: ${neighbours.transition || 'none'})` : null);
+
+        // A tap on a neighbour peeking in at the edge still goes to it; a tap
+        // on the ground around the card closes the browser.
+        await evaluate(`document.querySelector('[data-browser-open="${first[0].id}"]').scrollIntoView({ block: 'center' })`);
+        await tap(cdp, await centreOf(evaluate, `[data-browser-open="${first[0].id}"] img`));
+        const card = await centreOf(evaluate, '.browser__slide:not([inert]) .browser__card');
+        await tap(cdp, { x: 385, y: card.y });
+        s = await evaluate(state);
+        report('[390px /soubor/] a tap on the neighbour peeking in brings it to the front',
+          !s.open ? 'the tap closed the browser'
+            : s.key !== first[1].id ? `${s.key} is in front, expected ${first[1].id}` : null);
+
+        const ground = await evaluate(`(() => {
+          const card = document.querySelector('.browser__slide:not([inert]) .browser__card').getBoundingClientRect();
+          const viewport = document.querySelector('[data-browser-viewport]').getBoundingClientRect();
+          return { x: card.left + card.width / 2, y: (card.bottom + viewport.bottom) / 2 };
+        })()`);
+        await tap(cdp, ground);
+        s = await evaluate(state);
+        report('[390px /soubor/] a tap on the ground around the card closes the browser',
+          s.open ? 'the browser is still open'
+            : s.locked ? 'the page is still locked'
+              : s.focus.opens !== first[1].id ? `focus is on ${JSON.stringify(s.focus)}, expected ${first[1].id}'s portrait` : null);
       }));
 
       // A trackpad: two fingers sideways move one card per gesture, however

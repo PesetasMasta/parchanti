@@ -5,7 +5,8 @@
 // dimmer behind the one in front, like the iPhone's app switcher. A slide
 // with several photos steps through them like a story - tap the photo (the
 // left third goes back) or the bars - and tapping past the last photo goes on
-// to the next slide, as on Instagram. Swipe up or down to close.
+// to the next slide, as on Instagram. Swipe up or down, or tap the ground
+// around the card, to close.
 //
 //   people - /soubor/: one card per person. It turns over the way the
 //            homepage deck does (src/styles/card-flip.css), to the name, the
@@ -717,14 +718,20 @@ const { kind, label, slides } = Astro.props;
     };
 
     // Off the screen the way it was pushed, and the browser closes behind it.
+    // The neighbours shrink a little further back and fade with it, rather
+    // than staying half-dim until the dialog closes and then vanishing in one
+    // frame (2026-12-12).
     const dismiss = (direction) => {
       if (calm.matches) { close(); return; }
       leaving = true;
-      const mover = movers[current];
       fadeGround(220);
-      mover.style.transition = 'transform 220ms ease-in, opacity 220ms ease-in';
-      mover.style.transform = `translate(0, ${direction * window.innerHeight}px) scale(0.75)`;
-      mover.style.opacity = '0';
+      movers.forEach((mover, index) => {
+        mover.style.transition = 'transform 220ms ease-in, opacity 220ms ease-in';
+        mover.style.transform = index === current
+          ? `translate(0, ${direction * window.innerHeight}px) scale(0.75)`
+          : `${mover.style.transform} scale(0.9)`;
+        mover.style.opacity = '0';
+      });
       setTimeout(() => { leaving = false; close(); }, 220);
     };
 
@@ -804,6 +811,19 @@ const { kind, label, slides } = Astro.props;
 
     // --- Taps -------------------------------------------------------------
 
+    // The nearest slide to the one in front whose card or photograph is
+    // drawn under the point, or null.
+    const neighbourAt = (x, y) => {
+      for (let distance = 1; distance < slides.length; distance += 1) {
+        for (const index of [current - distance, current + distance]) {
+          if (index < 0 || index >= slides.length || slides[index].hasAttribute('data-far')) continue;
+          const box = movers[index].getBoundingClientRect();
+          if (x >= box.left && x <= box.right && y >= box.top && y <= box.bottom) return index;
+        }
+      }
+      return null;
+    };
+
     dialog.addEventListener('click', (event) => {
       const target = event.target;
       const slide = slides[current];
@@ -831,11 +851,16 @@ const { kind, label, slides } = Astro.props;
         return;
       }
 
-      // A tap on a neighbour peeking in at the edge goes to it.
-      if (viewport.contains(target) && !target.closest('.browser__card, .browser__photo')) {
-        const middle = viewport.getBoundingClientRect().left + viewport.clientWidth / 2;
-        show(current + (event.clientX < middle ? -1 : 1));
-      }
+      // Anywhere else on the card or the photograph: nothing.
+      if (target.closest('.browser__card, .browser__photo, button, a')) return;
+
+      // A tap on a neighbour peeking in at the edge goes to it; a tap on the
+      // ground around the cards closes the browser (2026-12-12). The
+      // neighbours take no taps themselves (inert), so they are found by
+      // where they are drawn.
+      const neighbour = neighbourAt(event.clientX, event.clientY);
+      if (neighbour !== null) show(neighbour);
+      else leave();
     });
 
     // --- Keys -------------------------------------------------------------
