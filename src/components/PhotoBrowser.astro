@@ -296,13 +296,13 @@ const { kind, label, slides } = Astro.props;
     padding: 1.1rem;
     background: var(--paper);
     background-clip: padding-box;
-    border: 3px solid var(--ink);
+    border: var(--frame-width) solid var(--frame);
     border-radius: var(--radius-card);
   }
 
   .browser__card .browser__stack {
     flex: 1 1 auto;
-    border: 3px solid var(--ink);
+    border: var(--frame-width) solid var(--frame);
     border-radius: var(--radius-inner);
     overflow: hidden;
   }
@@ -386,10 +386,10 @@ const { kind, label, slides } = Astro.props;
     height: 3px;
     border-radius: 2px;
     background: rgb(255 255 255 / 0.5);
-    box-shadow: 0 0 3px rgb(var(--ink-rgb) / 0.6);
+    box-shadow: 0 0 3px rgb(var(--always-dark-rgb) / 0.6);
   }
 
-  .browser__segments button[aria-current]::before { background: var(--white); }
+  .browser__segments button[aria-current]::before { background: var(--always-white); }
 
   /* --- A production's photographs, whole, on ink -------------------------- */
 

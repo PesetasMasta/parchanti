@@ -110,6 +110,20 @@
   --ink-rgb: 30 27 20;
   --ink:   rgb(var(--ink-rgb));
 
+  /* What the dark theme must not invert (2026-12-12). --ink and --white trade
+     places there, so anything painted from them flips. A shadow that flipped
+     would glow, and the red chip's ring and the photo browser's marks sit on
+     photographs, which do not change with the theme. These two never move. */
+  --always-dark-rgb: 30 27 20;
+  --always-white: #FFFFFF;
+
+  /* The frames round cards, boxes and posters. Their own token so the dark
+     theme can draw them thinner and softer; a full-strength light frame on
+     the dark ground read too bold. Buttons and focus rings keep --ink: they
+     say what can be pressed and where the keyboard is. */
+  --frame: var(--ink);
+  --frame-width: 3px;
+
   /* Which accent the ground underneath can carry. The deep brick by default,
      because the green ground is still light: 4.8:1 on lime and 10.7:1 on the
      white of the cards and the bar. The dark bands below flip it to white. One token
@@ -411,7 +425,7 @@ html[data-img-fade] img:not([data-loaded]) { opacity: 0 !important; }
      two sets of words collide. Progressive - a browser without it simply gets
      the 90% white, which is still opaque enough to read on. */
   backdrop-filter: blur(10px);
-  border-bottom: 3px solid var(--ink);
+  border-bottom: var(--frame-width) solid var(--frame);
   transition: height 0.2s ease;
 }
 
@@ -969,20 +983,20 @@ html[data-img-fade] img:not([data-loaded]) { opacity: 0 !important; }
      went with the variants it existed for. */
   background: var(--ticket-paper);
   color: var(--ticket-text);
-  border: 3px solid var(--ticket-frame);
+  border: var(--frame-width) solid var(--frame);
   border-radius: var(--radius-card);
   /* The tags are pinned to this box's corner. */
   position: relative;
   /* Ink at low alpha, not black: a black shadow on a green ground greys it.
      Same three channels as everything else dark on this site. */
-  box-shadow: 0 10px 24px rgb(var(--ink-rgb) / 0.22);
+  box-shadow: 0 10px 24px rgb(var(--always-dark-rgb) / 0.22);
 }
 
 /* Square, at her ask (2026-09-03: "u terminu hranaty ramecek"). The rounding
    she picked on 2026-09-01 stays everywhere else; this is the one frame that
    reads as a frame around a picture, and she wants it cornered. */
 .ticket__poster img,
-.ticket__poster-blank { display: block; width: 100%; border: 3px solid var(--ticket-frame); border-radius: 0; }
+.ticket__poster-blank { display: block; width: 100%; border: var(--frame-width) solid var(--frame); border-radius: 0; }
 
 /* Poster proportions, so a card standing in with a landscape photograph is
    exactly as tall as one carrying real portrait artwork. Cards that do not
@@ -1105,10 +1119,10 @@ html[data-img-fade] img:not([data-loaded]) { opacity: 0 !important; }
     /* A hairline outside the ring, so the ring reads as an outline rather
        than as nothing - it is white on a white card and invisible except
        where it crosses the frame. */
-    0 0 0 4px rgb(var(--ink-rgb) / 0.16),
+    0 0 0 4px rgb(var(--always-dark-rgb) / 0.16),
     /* Clear of the ring, or the ring stands in front of the shadow and the
        badge looks printed on the card instead of pinned to it. */
-    0 5px 12px rgb(var(--ink-rgb) / 0.42);
+    0 5px 12px rgb(var(--always-dark-rgb) / 0.42);
 }
 
 .ticket__bubble { display: inline-block; text-decoration: none; }
@@ -1127,11 +1141,11 @@ html[data-img-fade] img:not([data-loaded]) { opacity: 0 !important; }
    whatever the card does, which is the ratio that actually governs it. */
 .ticket__bubble--tickets {
   background: var(--mark);
-  color: var(--white);
+  color: var(--always-white);
   box-shadow:
-    0 0 0 3px var(--white),
-    0 0 0 4px rgb(var(--ink-rgb) / 0.16),
-    0 5px 12px rgb(var(--ink-rgb) / 0.42);
+    0 0 0 3px var(--always-white),
+    0 0 0 4px rgb(var(--always-dark-rgb) / 0.16),
+    0 5px 12px rgb(var(--always-dark-rgb) / 0.42);
 }
 
 .ticket__bubble--tickets:hover,
@@ -1153,7 +1167,7 @@ html[data-img-fade] img:not([data-loaded]) { opacity: 0 !important; }
   --ticket-paper: var(--ink);
   --ticket-frame: var(--ink);
   --ticket-text: var(--white);
-  box-shadow: 0 14px 24px -4px rgb(var(--ink-rgb) / 0.5);
+  box-shadow: 0 14px 24px -4px rgb(var(--always-dark-rgb) / 0.5);
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -1171,7 +1185,7 @@ html[data-img-fade] img:not([data-loaded]) { opacity: 0 !important; }
   margin: 2rem 0 0;
   max-width: var(--measure);
   padding: 0.9rem 1rem;
-  border: 3px dashed var(--ink);
+  border: var(--frame-width) dashed var(--frame);
   border-radius: var(--radius-card);
   font-size: 0.9rem;
   font-weight: 700;

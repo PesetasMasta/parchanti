@@ -684,7 +684,7 @@ const description = 'Kolekce Parchant je nezávislý divadelní soubor ze Studia
   .next__empty {
     max-width: var(--measure);
     padding: 1.5rem;
-    border: 3px dashed var(--ink);
+    border: var(--frame-width) dashed var(--frame);
     border-radius: var(--radius-card);
   }
 
@@ -869,7 +869,7 @@ const description = 'Kolekce Parchant je nezávislý divadelní soubor ze Studia
      back: "nelíbí se mi ty rámečky u těch plakátů. To bych nechala tak jak to
      bylo" (2026-12-10). If this is still too much, her other answer was
      "Nebo tencí": thinner rules, not a new design. */
-  .production-card { padding: 1.25rem; background: var(--paper); background-clip: padding-box; border: 3px solid var(--ink); border-radius: var(--radius-card); }
+  .production-card { padding: 1.25rem; background: var(--paper); background-clip: padding-box; border: var(--frame-width) solid var(--frame); border-radius: var(--radius-card); }
 
   /* The same pinned badge the date cards use, and here for the same reason:
      it is what stops a photograph in a poster's place from being read as the
@@ -891,12 +891,12 @@ const description = 'Kolekce Parchant je nezávislý divadelní soubor ze Studia
     white-space: nowrap;
     box-shadow:
       0 0 0 3px var(--paper),
-      0 0 0 4px rgb(var(--ink-rgb) / 0.16),
-      0 5px 12px rgb(var(--ink-rgb) / 0.42);
+      0 0 0 4px rgb(var(--always-dark-rgb) / 0.16),
+      0 5px 12px rgb(var(--always-dark-rgb) / 0.42);
   }
 
   .production-card img,
-  .production-card__blank { display: block; width: 100%; border: 3px solid var(--ink); border-radius: var(--radius-inner); }
+  .production-card__blank { display: block; width: 100%; border: var(--frame-width) solid var(--frame); border-radius: var(--radius-inner); }
 
   .production-card__blank { aspect-ratio: 900 / 750; background: var(--ground-deep); }
 
