@@ -147,11 +147,49 @@ const pageUrl = new URL(currentPath, Astro.site);
       <li><a href="https://www.i-divadlo.cz/divadlo/kolekce-parchant">i-divadlo.cz</a></li>
       <li><a href="https://goout.net/cs/kolekce-parchant/pzpmtpg/">Vstupenky na GoOut</a></li>
     </ul>
+    <!-- The dark theme switch. Off is the light site everyone gets first. -->
+    <button class="theme-toggle" type="button" role="switch" aria-checked="false" aria-label="Tmavý režim">
+      <span class="theme-toggle__track">
+        <span class="theme-toggle__knob"></span>
+        <svg class="theme-toggle__sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><path d="M12 1.5v2.5M12 20v2.5M1.5 12H4M20 12h2.5M4.6 4.6l1.8 1.8M17.6 17.6l1.8 1.8M4.6 19.4l1.8-1.8M17.6 6.4l1.8-1.8"/></svg>
+        <svg class="theme-toggle__moon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.5 14.6A8.5 8.5 0 0 1 9.4 3.5a8.5 8.5 0 1 0 11.1 11.1z"/></svg>
+      </span>
+    </button>
     <p class="footer__address">Studio Citadela &middot; Klimentská 16 &middot; Praha 1</p>
   </div>
 </footer>
 
 <script>
+  // The dark theme switch. The head script has already applied a stored
+  // choice; this keeps the switch, the browser bar colour and the stored
+  // choice in step with what is on screen. Storage can throw (Safari private
+  // mode): the page still turns, it just will not remember.
+  const themeToggle = document.querySelector('.theme-toggle');
+  const themeColor = document.querySelector('meta[name="theme-color"]');
+
+  function setTheme(theme) {
+    const dark = theme === 'dark';
+    if (dark) document.documentElement.dataset.theme = 'dark';
+    else delete document.documentElement.dataset.theme;
+    themeToggle.setAttribute('aria-checked', String(dark));
+    themeColor.content = dark ? '#1E1B14' : '#FFFFFF';
+    try {
+      if (dark) localStorage.setItem('parchant-theme', 'dark');
+      else localStorage.removeItem('parchant-theme');
+    } catch {}
+  }
+
+  themeToggle.setAttribute('aria-checked', String(document.documentElement.dataset.theme === 'dark'));
+
+  // The ground cross-fades the way a page arrives; under reduced motion, or
+  // where view transitions do not exist, it simply changes.
+  themeToggle.addEventListener('click', () => {
+    const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (document.startViewTransition && !still) document.startViewTransition(() => setTheme(next));
+    else setTheme(next);
+  });
+
   // Burger nav. The overlay is the entire navigation model, so it has to be
   // keyboard-operable: Escape closes it and focus returns to the button.
   const burger = document.querySelector('.burger');

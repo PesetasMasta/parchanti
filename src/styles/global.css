@@ -933,6 +933,61 @@ html[data-img-fade] img:not([data-loaded]) { opacity: 0 !important; }
 
 .footer__address { margin: 0; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.08em; }
 
+/* The dark theme switch: a track with a sun and a moon, and a knob that
+   covers whichever is on. Drawn in --white on the footer, so it is light on
+   dark in the light theme and turns over with the footer in the dark one;
+   the icon under the knob takes --ink to read on it. The button is taller
+   than the track so the tap target is 44px. */
+.theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin: 0 0 1.5rem;
+  padding: 6px;
+  background: none;
+  border: 0;
+  border-radius: 999px;
+  color: var(--white);
+  cursor: pointer;
+}
+.theme-toggle__track {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 64px;
+  height: 32px;
+  padding: 0 7px;
+  border: 2px solid currentColor;
+  border-radius: 999px;
+}
+/* More specific than .footer svg, which sizes the KP mark and would
+   otherwise take these too. */
+.footer .theme-toggle svg {
+  position: relative;
+  z-index: 1;
+  display: block;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+}
+.theme-toggle__knob {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.theme-toggle[aria-checked="true"] .theme-toggle__knob { transform: translateX(32px); }
+.theme-toggle[aria-checked="false"] .theme-toggle__sun,
+.theme-toggle[aria-checked="true"] .theme-toggle__moon { color: var(--ink); }
+.theme-toggle:focus-visible { outline: 3px solid var(--white); outline-offset: 2px; }
+@media (prefers-reduced-motion: no-preference) {
+  .theme-toggle__knob { transition: transform 180ms ease; }
+}
+
 .button {
   display: inline-block;
   padding: 0.6rem 1.2rem;

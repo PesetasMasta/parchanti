@@ -491,6 +491,68 @@ darkOnPage(
   verifyContrast,
 );
 
+// The switch that chooses it, in every footer. A real button with the
+// switch role, so a screen reader says what it is and whether it is on, and
+// a tap target a thumb can hit.
+generic(
+  'the footer has the theme switch',
+  `JSON.stringify([...document.querySelectorAll('.theme-toggle')].map((el) => ({
+    inFooter: !!el.closest('.footer'),
+    tag: el.tagName,
+    role: el.getAttribute('role'),
+    checked: el.getAttribute('aria-checked'),
+    label: el.getAttribute('aria-label'),
+    height: el.getBoundingClientRect().height,
+  })))`,
+  (raw) => {
+    const switches = JSON.parse(raw);
+    if (switches.length !== 1) return `${switches.length} theme switches on the page`;
+    const [found] = switches;
+    if (!found.inFooter) return 'the theme switch is not in the footer';
+    if (found.tag !== 'BUTTON' || found.role !== 'switch') return `the switch is a ${found.tag} with role ${found.role}`;
+    if (found.checked !== 'false') return `aria-checked is ${found.checked} in light`;
+    if (found.label !== 'Tmavý režim') return `the label is ${found.label}`;
+    if (found.height < 44) return `the switch is ${found.height}px tall`;
+    return null;
+  },
+);
+
+onPage(
+  '/',
+  'the switch turns the page dark and remembers it, and back',
+  `(async () => {
+    const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+    const toggle = document.querySelector('.theme-toggle');
+    const read = () => ({
+      theme: document.documentElement.dataset.theme ?? null,
+      checked: toggle.getAttribute('aria-checked'),
+      stored: localStorage.getItem('parchant-theme'),
+      meta: document.querySelector('meta[name="theme-color"]').content,
+    });
+    toggle.click();
+    await wait(700);
+    const on = read();
+    toggle.click();
+    await wait(700);
+    return JSON.stringify({ on, off: read() });
+  })()`,
+  (raw) => {
+    const { on, off } = JSON.parse(raw);
+    const expect = (state, theme, checked, stored, meta) =>
+      state.theme === theme && state.checked === checked && state.stored === stored && state.meta === meta;
+    if (!expect(on, 'dark', 'true', 'dark', '#1E1B14')) return `after one tap: ${JSON.stringify(on)}`;
+    if (!expect(off, null, 'false', null, '#FFFFFF')) return `after two taps: ${JSON.stringify(off)}`;
+    return null;
+  },
+);
+
+darkOnPage(
+  '/',
+  'dark: the switch shows on',
+  `document.querySelector('.theme-toggle')?.getAttribute('aria-checked') ?? null`,
+  (checked) => (checked === 'true' ? null : `aria-checked is ${checked} on a dark page`),
+);
+
 generic(
   'nothing overflows horizontally',
   `(() => {
@@ -2099,6 +2161,65 @@ try {
       }
     });
   }
+
+  // The switch where storage is refused (Safari private mode throws on
+  // localStorage): the page still loads, light and without an error, and the
+  // switch still turns this page dark - it just cannot remember it.
+  await withBrowser(async (visit) => {
+    await visit(`http://127.0.0.1:${PORT}/`, { width: 390, height: 844 }, async (evaluate, screenshot, cdp) => {
+      const { identifier } = await cdp('Page.addScriptToEvaluateOnNewDocument', {
+        source: `window.__errors = [];
+          addEventListener('error', (event) => window.__errors.push(event.message));
+          Object.defineProperty(window, 'localStorage', { get() { throw new DOMException('blocked', 'SecurityError'); } });`,
+      });
+      const loaded = new Promise((resolve) => setTimeout(resolve, 1500));
+      await cdp('Page.reload');
+      await loaded;
+      await cdp('Page.removeScriptToEvaluateOnNewDocument', { identifier });
+      const result = await evaluate(`(async () => {
+        const before = document.documentElement.dataset.theme ?? null;
+        document.querySelector('.theme-toggle')?.click();
+        await new Promise((resolve) => setTimeout(resolve, 700));
+        return JSON.stringify({ before, after: document.documentElement.dataset.theme ?? null, errors: window.__errors });
+      })()`);
+      const { before, after, errors } = JSON.parse(result);
+      const problem = before !== null
+        ? `the page loaded with theme ${before}`
+        : errors.length
+          ? `errors: ${errors.join('; ')}`
+          : after !== 'dark'
+            ? `the switch left the theme at ${after}`
+            : null;
+      const label = '[storage blocked /] the page loads light and the switch still works';
+      console.log(`${problem ? 'FAIL' : 'pass'}  ${label}${problem ? ` — ${problem}` : ''}`);
+      if (problem) failures.push(label);
+    });
+  });
+
+  // Under reduced motion the theme changes at once, with no cross-fade.
+  await withBrowser(async (visit) => {
+    await visit(`http://127.0.0.1:${PORT}/`, { width: 390, height: 844, reducedMotion: true }, async (evaluate) => {
+      const result = await evaluate(`(async () => {
+        let transitions = 0;
+        if (document.startViewTransition) {
+          const original = document.startViewTransition.bind(document);
+          document.startViewTransition = (...args) => { transitions += 1; return original(...args); };
+        }
+        document.querySelector('.theme-toggle')?.click();
+        await new Promise((resolve) => setTimeout(resolve, 100));
+        return JSON.stringify({ transitions, theme: document.documentElement.dataset.theme ?? null });
+      })()`);
+      const { transitions, theme } = JSON.parse(result);
+      const problem = theme !== 'dark'
+        ? `the switch left the theme at ${theme}`
+        : transitions
+          ? 'the switch cross-faded under reduced motion'
+          : null;
+      const label = '[reduced-motion /] the theme switches at once';
+      console.log(`${problem ? 'FAIL' : 'pass'}  ${label}${problem ? ` — ${problem}` : ''}`);
+      if (problem) failures.push(label);
+    });
+  });
 
   // The condense transition must be suppressed under prefers-reduced-motion:
   // it snaps instead of animating. Separate visit: media emulation is per-navigation, so this cannot
