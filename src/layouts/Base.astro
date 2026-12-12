@@ -167,12 +167,16 @@ const pageUrl = new URL(currentPath, Astro.site);
   const themeToggle = document.querySelector('.theme-toggle');
   const themeColor = document.querySelector('meta[name="theme-color"]');
 
-  function setTheme(theme) {
-    const dark = theme === 'dark';
+  function applyTheme(dark) {
     if (dark) document.documentElement.dataset.theme = 'dark';
     else delete document.documentElement.dataset.theme;
     themeToggle.setAttribute('aria-checked', String(dark));
     themeColor.content = dark ? '#1E1B14' : '#FFFFFF';
+  }
+
+  function setTheme(theme) {
+    const dark = theme === 'dark';
+    applyTheme(dark);
     try {
       if (dark) localStorage.setItem('parchant-theme', 'dark');
       else localStorage.removeItem('parchant-theme');
@@ -180,6 +184,16 @@ const pageUrl = new URL(currentPath, Astro.site);
   }
 
   themeToggle.setAttribute('aria-checked', String(document.documentElement.dataset.theme === 'dark'));
+
+  // Back and forward on iPhone bring the page back from Safari's page cache
+  // as it was left, without the head script. A theme chosen since then is in
+  // storage; take it from there.
+  addEventListener('pageshow', (event) => {
+    if (!event.persisted) return;
+    try {
+      applyTheme(localStorage.getItem('parchant-theme') === 'dark');
+    } catch {}
+  });
 
   // The ground cross-fades the way a page arrives; under reduced motion, or
   // where view transitions do not exist, it simply changes.

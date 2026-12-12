@@ -546,6 +546,54 @@ onPage(
   },
 );
 
+// Back and forward on iPhone restore the page as it was left, from Safari's
+// page cache, without running the head script again. A theme chosen on the
+// next page has to be picked up then, or going back shows the old one.
+onPage(
+  '/',
+  'a page restored from the back/forward cache takes the stored theme',
+  `(() => {
+    localStorage.setItem('parchant-theme', 'dark');
+    window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }));
+    const restored = {
+      theme: document.documentElement.dataset.theme ?? null,
+      checked: document.querySelector('.theme-toggle').getAttribute('aria-checked'),
+      meta: document.querySelector('meta[name="theme-color"]').content,
+    };
+    localStorage.removeItem('parchant-theme');
+    window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }));
+    const back = document.documentElement.dataset.theme ?? null;
+    return JSON.stringify({ restored, back });
+  })()`,
+  (raw) => {
+    const { restored, back } = JSON.parse(raw);
+    if (restored.theme !== 'dark' || restored.checked !== 'true' || restored.meta !== '#1E1B14') return `after a restore with dark stored: ${JSON.stringify(restored)}`;
+    if (back !== null) return `after a restore with nothing stored the theme is ${back}`;
+    return null;
+  },
+);
+
+// The dark room the photographs open in on /fotky/ stays exactly as in light.
+// Dark text on a light room would pass the contrast check, so the room's own
+// colours are what is asserted.
+darkOnPage(
+  '/fotky/',
+  'dark: the photo room stays dark',
+  `(async () => {
+    document.querySelector('[data-browser-open]').click();
+    await new Promise((resolve) => setTimeout(resolve, 600));
+    const room = document.querySelector('[data-browser]');
+    const style = getComputedStyle(room);
+    return JSON.stringify({ background: style.backgroundColor, color: style.color, contrast: ${contrastExpression("document.querySelector('[data-browser]')")} });
+  })()`,
+  (raw) => {
+    const { background, color, contrast } = JSON.parse(raw);
+    if (!background.startsWith('rgba(30, 27, 20')) return `the room is ${background}`;
+    if (color !== 'rgb(255, 255, 255)') return `the room's text is ${color}`;
+    return verifyContrast(contrast);
+  },
+);
+
 darkOnPage(
   '/',
   'dark: the switch shows on',
