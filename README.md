@@ -8,7 +8,7 @@ and the photo pipeline.
 ## How this is built
 
 Astro static site. Content lives in schema-validated collections
-(`src/content/`): four productions and fifteen people, with every person
+(`src/content/`): four productions and sixteen people, with every person
 reference checked against the people list at build time. Somebody who performs
 but has no page here is credited as `{ "name": "..." }` and renders as plain
 text. A production that has not opened yet is a real state the schema models —

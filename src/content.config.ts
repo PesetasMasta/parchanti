@@ -30,9 +30,9 @@ const creditRow = z.object({
 });
 
 // Somebody in a cast. Nearly always a slug; a plain name is for someone who
-// performs but has no page here (Šimon Novák and Agáta Zachová, 2026-12-10:
-// she asked for both to be credited and sent nothing to put on a page). The
-// name renders as text, so it cannot become a link to nowhere.
+// performs but has no page here (Šimon Novák, 2026-12-10: she asked for him to
+// be credited and sent nothing to put on a page). The name renders as text, so
+// it cannot become a link to nowhere.
 const castMember = z.union([personSlug, z.object({ name: z.string() })]);
 
 const productions = defineCollection({

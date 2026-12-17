@@ -350,5 +350,12 @@
     "group": "host",
     "order": 15,
     "bio": "Studuje režii a dramaturgii na DAMU. Se hrou Sedm nocí vyhrál soutěž Knihovny Václava Havla k výročí Franze Kafky."
+  },
+  {
+    "id": "agata-zachova",
+    "name": "Agáta Zachová",
+    "role": "herečka, kostýmní výtvarnice",
+    "group": "host",
+    "order": 16
   }
 ]

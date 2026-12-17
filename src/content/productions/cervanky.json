@@ -24,7 +24,8 @@
       "label": "Kostýmy",
       "parts": [
         {
-          "text": "Agáta Zachová"
+          "text": "Agáta Zachová",
+          "slug": "agata-zachova"
         }
       ]
     }

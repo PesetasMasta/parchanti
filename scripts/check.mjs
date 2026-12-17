@@ -128,6 +128,8 @@ const EXPECTED_ROUTES = [
   // Mikuláš Polák, whom she removed once and has now put back herself.
   '/soubor/mikulas-polak/', '/soubor/ondrej-kapusta/',
   '/soubor/roman-zach/', '/soubor/tomas-turek/',
+  // 2026-12-17: credited since 2026-12-10, now with a page of her own.
+  '/soubor/agata-zachova/',
   '/404.html',
 ].sort();
 
@@ -1671,8 +1673,8 @@ onPage('/repertoar/cervanky/',
     if (!r.castText?.includes('Ondřej Stupka / Šimon Novák')) return `cast was ${JSON.stringify(r.castText)} — Šimon Novák alternates with Ondřej Stupka`;
     if (!/Kostýmy\s*Agáta Zachová/.test(r.creditsText)) return 'the costumes credit for Agáta Zachová is missing';
     if (!r.creditsText.includes('60 min') || !r.creditsText.includes('15+')) return 'the running time or the age is missing';
-    const unlinked = ['Šimon Novák', 'Agáta Zachová'].filter((name) => r.links.includes(name));
-    if (unlinked.length) return `${unlinked.join(', ')} has no page here, so the name cannot be a link`;
+    if (r.links.includes('Šimon Novák')) return 'Šimon Novák has no page here, so the name cannot be a link';
+    if (!r.links.includes('Agáta Zachová')) return 'Agáta Zachová has a page, so her costumes credit must link to it';
     return null;
   },
 );
@@ -1778,7 +1780,11 @@ onPage('/soubor/',
     }
     if (!soubor[3].role.includes('osvětlovač')) return "Marek Cimbál's lights are missing from his function";
     const links = [...soubor, ...hoste].map((person) => person.href);
-    if (links.length !== 15) return `expected 15 people, got ${links.length}`;
+    if (links.length !== 16) return `expected 16 people, got ${links.length}`;
+    const last = hoste.at(-1);
+    if (last.name !== 'Agáta Zachová' || last.role !== 'herečka, kostýmní výtvarnice') {
+      return `the last guest is ${last.name}, ${last.role} — expected Agáta Zachová, herečka, kostýmní výtvarnice`;
+    }
     if (new Set(links).size !== links.length) return 'somebody is listed twice';
     return null;
   },
@@ -1828,6 +1834,16 @@ onPage('/soubor/simon-lorko/',
     return links.includes('/repertoar/rychle-sipy-a-zahada-klubovny/')
       ? null
       : "Šimon Lorko's page must list Rychlé šípy via his writing credit";
+  },
+);
+
+onPage('/soubor/agata-zachova/',
+  'Agáta Zachová is linked to both productions, one by costumes and one by cast',
+  `JSON.stringify([...document.querySelectorAll('.person__productions a')]
+     .map((a) => a.getAttribute('href')))`,
+  (raw) => {
+    const expected = JSON.stringify(['/repertoar/cervanky/', '/repertoar/tonikova-cesta/']);
+    return raw === expected ? null : `productions were ${raw}, expected ${expected}`;
   },
 );
 
