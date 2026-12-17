@@ -1,5 +1,5 @@
 {
-  "fetchedAt": "2026-12-09T11:51:08.003Z",
+  "fetchedAt": "2026-12-17T06:22:05.045Z",
   "performerId": 2590315,
   "performerUrl": "https://goout.net/en/kolekce-parchant/pzpmtpg/",
   "venueId": 4025,
@@ -623,6 +623,214 @@
       "cancelled": false,
       "ticketingState": "ENDED",
       "ticketUrl": "https://goout.net/en/hra-lasky-a-nahody/szuuiny/",
+      "venue": {
+        "name": "Studio Citadela",
+        "address": "Klimentská 16",
+        "city": "Praha 1"
+      }
+    },
+    {
+      "scheduleId": 9636748,
+      "gooutEventId": 3242569,
+      "start": "2027-01-14T20:00:00+01:00",
+      "cancelled": false,
+      "ticketingState": "ACTIVE",
+      "ticketUrl": "https://goout.net/en/hra-lasky-a-nahody/szxtsqy/",
+      "venue": {
+        "name": "Studio Citadela",
+        "address": "Klimentská 16",
+        "city": "Praha 1"
+      }
+    },
+    {
+      "scheduleId": 9636757,
+      "gooutEventId": 3442417,
+      "start": "2027-01-19T17:00:00+01:00",
+      "cancelled": false,
+      "ticketingState": "ACTIVE",
+      "ticketUrl": "https://goout.net/en/tonikova-cesta/szhusqy/",
+      "venue": {
+        "name": "Studio Citadela",
+        "address": "Klimentská 16",
+        "city": "Praha 1"
+      }
+    },
+    {
+      "scheduleId": 9636742,
+      "gooutEventId": 3427905,
+      "start": "2027-01-22T20:00:00+01:00",
+      "cancelled": false,
+      "ticketingState": "ACTIVE",
+      "ticketUrl": "https://goout.net/en/ale-ty-cervanky-jsou-stejne-nejkrasnejsi/szrtsqy/",
+      "venue": {
+        "name": "Studio Citadela",
+        "address": "Klimentská 16",
+        "city": "Praha 1"
+      }
+    },
+    {
+      "scheduleId": 9636758,
+      "gooutEventId": 3442417,
+      "start": "2027-02-05T17:00:00+01:00",
+      "cancelled": false,
+      "ticketingState": "ACTIVE",
+      "ticketUrl": "https://goout.net/en/tonikova-cesta/sziusqy/",
+      "venue": {
+        "name": "Studio Citadela",
+        "address": "Klimentská 16",
+        "city": "Praha 1"
+      }
+    },
+    {
+      "scheduleId": 9636749,
+      "gooutEventId": 3242569,
+      "start": "2027-02-25T20:00:00+01:00",
+      "cancelled": false,
+      "ticketingState": "ACTIVE",
+      "ticketUrl": "https://goout.net/en/hra-lasky-a-nahody/szytsqy/",
+      "venue": {
+        "name": "Studio Citadela",
+        "address": "Klimentská 16",
+        "city": "Praha 1"
+      }
+    },
+    {
+      "scheduleId": 9636754,
+      "gooutEventId": 3345388,
+      "start": "2027-02-26T20:00:00+01:00",
+      "cancelled": false,
+      "ticketingState": "ACTIVE",
+      "ticketUrl": "https://goout.net/en/rychle-sipy/szeusqy/",
+      "venue": {
+        "name": "Studio Citadela",
+        "address": "Klimentská 16",
+        "city": "Praha 1"
+      }
+    },
+    {
+      "scheduleId": 9636743,
+      "gooutEventId": 3427905,
+      "start": "2027-02-27T20:00:00+01:00",
+      "cancelled": false,
+      "ticketingState": "ACTIVE",
+      "ticketUrl": "https://goout.net/en/ale-ty-cervanky-jsou-stejne-nejkrasnejsi/szstsqy/",
+      "venue": {
+        "name": "Studio Citadela",
+        "address": "Klimentská 16",
+        "city": "Praha 1"
+      }
+    },
+    {
+      "scheduleId": 9636750,
+      "gooutEventId": 3242569,
+      "start": "2027-03-02T20:00:00+01:00",
+      "cancelled": false,
+      "ticketingState": "ACTIVE",
+      "ticketUrl": "https://goout.net/en/hra-lasky-a-nahody/szausqy/",
+      "venue": {
+        "name": "Studio Citadela",
+        "address": "Klimentská 16",
+        "city": "Praha 1"
+      }
+    },
+    {
+      "scheduleId": 9636744,
+      "gooutEventId": 3427905,
+      "start": "2027-03-20T20:00:00+01:00",
+      "cancelled": false,
+      "ticketingState": "ACTIVE",
+      "ticketUrl": "https://goout.net/en/ale-ty-cervanky-jsou-stejne-nejkrasnejsi/szttsqy/",
+      "venue": {
+        "name": "Studio Citadela",
+        "address": "Klimentská 16",
+        "city": "Praha 1"
+      }
+    },
+    {
+      "scheduleId": 9636751,
+      "gooutEventId": 3242569,
+      "start": "2027-04-02T20:00:00+02:00",
+      "cancelled": false,
+      "ticketingState": "ACTIVE",
+      "ticketUrl": "https://goout.net/en/hra-lasky-a-nahody/szbusqy/",
+      "venue": {
+        "name": "Studio Citadela",
+        "address": "Klimentská 16",
+        "city": "Praha 1"
+      }
+    },
+    {
+      "scheduleId": 9636745,
+      "gooutEventId": 3427905,
+      "start": "2027-04-03T20:00:00+02:00",
+      "cancelled": false,
+      "ticketingState": "ACTIVE",
+      "ticketUrl": "https://goout.net/en/ale-ty-cervanky-jsou-stejne-nejkrasnejsi/szutsqy/",
+      "venue": {
+        "name": "Studio Citadela",
+        "address": "Klimentská 16",
+        "city": "Praha 1"
+      }
+    },
+    {
+      "scheduleId": 9636759,
+      "gooutEventId": 3442417,
+      "start": "2027-04-30T17:00:00+02:00",
+      "cancelled": false,
+      "ticketingState": "ACTIVE",
+      "ticketUrl": "https://goout.net/en/tonikova-cesta/szjusqy/",
+      "venue": {
+        "name": "Studio Citadela",
+        "address": "Klimentská 16",
+        "city": "Praha 1"
+      }
+    },
+    {
+      "scheduleId": 9636755,
+      "gooutEventId": 3345388,
+      "start": "2027-04-30T20:00:00+02:00",
+      "cancelled": false,
+      "ticketingState": "ACTIVE",
+      "ticketUrl": "https://goout.net/en/rychle-sipy/szfusqy/",
+      "venue": {
+        "name": "Studio Citadela",
+        "address": "Klimentská 16",
+        "city": "Praha 1"
+      }
+    },
+    {
+      "scheduleId": 9636752,
+      "gooutEventId": 3242569,
+      "start": "2027-05-07T20:00:00+02:00",
+      "cancelled": false,
+      "ticketingState": "ACTIVE",
+      "ticketUrl": "https://goout.net/en/hra-lasky-a-nahody/szcusqy/",
+      "venue": {
+        "name": "Studio Citadela",
+        "address": "Klimentská 16",
+        "city": "Praha 1"
+      }
+    },
+    {
+      "scheduleId": 9636756,
+      "gooutEventId": 3345388,
+      "start": "2027-05-20T20:00:00+02:00",
+      "cancelled": false,
+      "ticketingState": "ACTIVE",
+      "ticketUrl": "https://goout.net/en/rychle-sipy/szgusqy/",
+      "venue": {
+        "name": "Studio Citadela",
+        "address": "Klimentská 16",
+        "city": "Praha 1"
+      }
+    },
+    {
+      "scheduleId": 9636746,
+      "gooutEventId": 3427905,
+      "start": "2027-05-27T20:00:00+02:00",
+      "cancelled": false,
+      "ticketingState": "ACTIVE",
+      "ticketUrl": "https://goout.net/en/ale-ty-cervanky-jsou-stejne-nejkrasnejsi/szvtsqy/",
       "venue": {
         "name": "Studio Citadela",
         "address": "Klimentská 16",
