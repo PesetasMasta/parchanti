@@ -1,5 +1,8 @@
 # Optional dark theme - design
 
+> Superseded 2026-12-17: the switch and the theme were removed, and dark is left
+> to Safari's Adaptive Dark Mode.
+
 2026-12-12. Small change.
 
 ## Why

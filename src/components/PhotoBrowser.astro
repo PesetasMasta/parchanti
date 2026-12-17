@@ -160,8 +160,8 @@ const { kind, label, slides } = Astro.props;
        as a card is dragged away to close - --browser-fade is set from
        script. On the dialog itself rather than on the veil, so it is the
        ground of the bar and the arrows, which check.mjs's contrast check
-       reads. --paper-rgb is the paper as channels, dark in the dark theme. */
-    --ground-rgb: var(--paper-rgb);
+       reads. 255 255 255 is --white, the paper. */
+    --ground-rgb: 255 255 255;
     --tint: 0.55;
     background: rgb(var(--ground-rgb) / calc(var(--tint) * (1 - var(--browser-fade, 0))));
     color: var(--ink);
@@ -297,13 +297,13 @@ const { kind, label, slides } = Astro.props;
     padding: 1.1rem;
     background: var(--paper);
     background-clip: padding-box;
-    border: var(--frame-width) solid var(--frame);
+    border: 3px solid var(--ink);
     border-radius: var(--radius-card);
   }
 
   .browser__card .browser__stack {
     flex: 1 1 auto;
-    border: var(--frame-width) solid var(--frame);
+    border: 3px solid var(--ink);
     border-radius: var(--radius-inner);
     overflow: hidden;
   }
@@ -387,10 +387,10 @@ const { kind, label, slides } = Astro.props;
     height: 3px;
     border-radius: 2px;
     background: rgb(255 255 255 / 0.5);
-    box-shadow: 0 0 3px rgb(var(--always-dark-rgb) / 0.6);
+    box-shadow: 0 0 3px rgb(var(--ink-rgb) / 0.6);
   }
 
-  .browser__segments button[aria-current]::before { background: var(--always-white); }
+  .browser__segments button[aria-current]::before { background: var(--white); }
 
   /* --- A production's photographs, whole, on ink -------------------------- */
 

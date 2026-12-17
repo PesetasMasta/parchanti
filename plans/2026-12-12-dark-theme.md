@@ -1,5 +1,8 @@
 # Optional Dark Theme Implementation Plan
 
+> Superseded 2026-12-17: the switch and the theme were removed, and dark is left
+> to Safari's Adaptive Dark Mode.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** An opt-in dark theme, switched from a sun/moon toggle in the footer, remembered per device, light by default.

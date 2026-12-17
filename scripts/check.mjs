@@ -232,11 +232,9 @@ generic(
   },
 );
 
-// Text contrast inside `scope`, an expression for the document or one element
-// of it. Shared by the light pass and the dark one, and scoped to the open menu
-// or photo browser when those are what is being read.
-function contrastExpression(scope = 'document') {
-  return `(() => {
+generic(
+  'text meets WCAG contrast against its ground',
+  `(() => {
     const channel = (value) => {
       const c = value / 255;
       return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
@@ -258,7 +256,7 @@ function contrastExpression(scope = 'document') {
     };
 
     const problems = [];
-    for (const el of ${scope}.querySelectorAll('p, li, a, dd, dt, figcaption, small, span, h1, h2, h3, button, blockquote, footer')) {
+    for (const el of document.querySelectorAll('p, li, a, dd, dt, figcaption, small, span, h1, h2, h3, button, blockquote, footer')) {
       if (!el.textContent.trim()) continue;
       if (el.querySelector('p, li, h1, h2, h3, blockquote')) continue; // containers, not leaves
       const style = getComputedStyle(el);
@@ -274,15 +272,12 @@ function contrastExpression(scope = 'document') {
       }
     }
     return JSON.stringify([...new Set(problems)].slice(0, 10));
-  })()`;
-}
-
-function verifyContrast(raw) {
-  const problems = JSON.parse(raw);
-  return problems.length ? problems.join('; ') : null;
-}
-
-generic('text meets WCAG contrast against its ground', contrastExpression(), verifyContrast);
+  })()`,
+  (raw) => {
+    const problems = JSON.parse(raw);
+    return problems.length ? problems.join('; ') : null;
+  },
+);
 
 // The colour iOS Safari paints past the end of the page and in the strip under
 // its bottom toolbar. WebKit does not read html alone: it blends the body's
@@ -323,284 +318,22 @@ generic(
   },
 );
 
-// --- The dark theme (2026-12-12): an opt-in from the footer, stored on the
-// device. Every route is visited again with the choice already stored, at
-// both widths, and these run there instead of the light checks.
-const DARK_CHECKS = [];
-const DARK_PAGE_CHECKS = {};
-function dark(name, expression, verify) {
-  DARK_CHECKS.push({ name, expression, verify });
-}
-function darkOnPage(route, name, expression, verify) {
-  (DARK_PAGE_CHECKS[route] ??= []).push({ name, expression, verify });
-}
-
-// No flash of white for someone who chose dark: the first frame already has
-// the theme, which only a classic script in the head, ahead of the styles,
-// can promise. A module or deferred script would run after the first paint.
-dark(
-  'dark: theme applied before first paint',
-  `JSON.stringify({
-    firstFrame: window.__firstFrameTheme ?? null,
-    script: (() => {
-      const first = document.head.querySelector('script');
-      return first ? { src: first.hasAttribute('src'), type: first.type, reads: first.textContent.includes('parchant-theme') } : null;
-    })(),
-    beforeStyles: (() => {
-      const first = document.head.querySelector('script');
-      const style = document.head.querySelector('link[rel="stylesheet"], style');
-      return !!first && (!style || !!(first.compareDocumentPosition(style) & Node.DOCUMENT_POSITION_FOLLOWING));
-    })(),
-  })`,
-  (raw) => {
-    const { firstFrame, script, beforeStyles } = JSON.parse(raw);
-    if (firstFrame !== 'dark') return `the first frame painted with theme ${firstFrame}`;
-    if (!script || script.src || script.type === 'module' || !script.reads) return `the head's first script is not the inline theme script: ${JSON.stringify(script)}`;
-    if (!beforeStyles) return 'the theme script comes after the styles';
-    return null;
-  },
-);
-
-dark('dark: text meets WCAG contrast against its ground', contrastExpression(), verifyContrast);
-
-// The footer turns light in dark, so the colour Safari extends past it must
-// turn with it, or a dark strip shows under a light footer.
-dark(
-  'dark: the ground past the end of the page is the footer',
-  `(() => {
-    const channels = (el) => {
-      const [r, g, b, a = 1] = getComputedStyle(el).backgroundColor.match(/[\\d.]+/g).map(Number);
-      return { rgb: [r, g, b], alpha: a };
-    };
-    const html = channels(document.documentElement);
-    const body = channels(document.body);
-    const blended = html.rgb.map((value, i) => Math.round(body.rgb[i] * body.alpha + value * (1 - body.alpha)));
-    return JSON.stringify({
-      extended: 'rgb(' + blended.join(', ') + ')',
-      main: getComputedStyle(document.querySelector('main')).backgroundColor,
-      spacer: getComputedStyle(document.querySelector('.masthead-space')).backgroundColor,
-      footer: getComputedStyle(document.querySelector('.footer')).backgroundColor,
-      seams: [
-        [document.querySelector('.masthead-space'), document.querySelector('main')],
-        [document.querySelector('main'), document.querySelector('.footer')],
-      ].map(([above, below]) => below.getBoundingClientRect().top - above.getBoundingClientRect().bottom),
-    });
-  })()`,
-  (raw) => {
-    const LIGHT = 'rgb(236, 234, 228)';
-    const DARK = 'rgb(30, 27, 20)';
-    const { extended, main, spacer, footer, seams } = JSON.parse(raw);
-    if (footer !== LIGHT) return `the footer is ${footer}, not inverted to ${LIGHT}`;
-    if (extended !== LIGHT) return `Safari would extend ${extended} past the footer, not ${LIGHT}`;
-    if (main !== DARK) return `main is ${main}, not the dark ground`;
-    if (spacer !== DARK) return `the masthead spacer is ${spacer}, not the dark ground`;
-    if (seams.some((gap) => Math.abs(gap) > 0.5)) return `the root shows between the grounded boxes: gaps of ${seams.join('px and ')}px`;
-    return null;
-  },
-);
-
-// Colour on this site means a photograph, a poster or a person; the theme
-// never touches them.
-dark(
-  'dark: no image carries a filter',
-  `JSON.stringify([...document.querySelectorAll('img')].filter((img) => getComputedStyle(img).filter !== 'none').map((img) => img.src))`,
-  (raw) => {
-    const filtered = JSON.parse(raw);
-    return filtered.length ? `filtered: ${filtered.slice(0, 3).join(', ')}` : null;
-  },
-);
-
-dark(
-  'dark: color-scheme and theme-color follow',
-  `JSON.stringify({
-    scheme: getComputedStyle(document.documentElement).colorScheme,
-    meta: document.querySelector('meta[name="theme-color"]').content,
-  })`,
-  (raw) => {
-    const { scheme, meta } = JSON.parse(raw);
-    if (scheme !== 'dark') return `color-scheme is ${scheme}`;
-    if (meta !== '#1E1B14') return `theme-color is ${meta}`;
-    return null;
-  },
-);
-
-// Settled in the browser peek with the developer: the hero and the footer
-// invert with the page, and frames go thinner and softer than the text.
-darkOnPage(
-  '/',
-  'dark: the hero inverts and the frames soften',
-  `JSON.stringify({
-    hero: getComputedStyle(document.querySelector('.hero')).backgroundColor,
-    frame: (() => {
-      const card = getComputedStyle(document.querySelector('.production-card'));
-      return card.borderTopWidth + ' ' + card.borderTopColor;
-    })(),
-  })`,
-  (raw) => {
-    const { hero, frame } = JSON.parse(raw);
-    if (hero !== 'rgb(236, 234, 228)') return `the hero is ${hero}`;
-    if (frame !== '2px rgb(143, 137, 126)') return `a repertoire card's frame is ${frame}`;
-    return null;
-  },
-);
-
-// The red chip sits on a white ring whatever the card does; in dark that ring
-// is the one white that must not follow --white.
-darkOnPage(
-  '/',
-  'dark: the Vstupenky chip keeps its white ring',
-  `(() => {
-    const chip = document.querySelector('.ticket__bubble--tickets');
-    return chip ? getComputedStyle(chip).boxShadow : null;
-  })()`,
-  (shadow) => {
-    if (!shadow) return nothingToPlayOr('no Vstupenky chip on the page');
-    return shadow.startsWith('rgb(255, 255, 255)') ? null : `the ring is ${shadow.split(' 0px')[0]}`;
-  },
-);
-
-// The menu stays exactly as it is in light mode (2026-12-12: "let's menu be
-// the same, it's the only normal looking in light mode").
-darkOnPage(
-  '/',
-  'dark: the menu is unchanged',
-  `(async () => {
-    document.querySelector('.burger').click();
-    await new Promise((resolve) => setTimeout(resolve, 400));
-    const nav = document.querySelector('.nav');
-    const result = {
-      background: getComputedStyle(nav).backgroundColor,
-      contrast: ${contrastExpression("document.querySelector('.nav')")},
-    };
-    document.querySelector('.burger').click();
-    return JSON.stringify(result);
-  })()`,
-  (raw) => {
-    const { background, contrast } = JSON.parse(raw);
-    if (!background.startsWith('rgba(30, 27, 20')) return `the open menu is ${background}, not the light theme's ink`;
-    return verifyContrast(contrast);
-  },
-);
-
-darkOnPage(
-  '/soubor/',
-  'dark: the photo browser reads',
-  `(async () => {
-    document.querySelector('[data-browser-open]').click();
-    await new Promise((resolve) => setTimeout(resolve, 600));
-    return ${contrastExpression("document.querySelector('[data-browser]')")};
-  })()`,
-  verifyContrast,
-);
-
-// The switch that chooses it, in every footer. A real button with the
-// switch role, so a screen reader says what it is and whether it is on, and
-// a tap target a thumb can hit.
+// Safari 27.3 darkens light sites itself for visitors who turned on Adaptive
+// Dark Mode, and leaves alone any page that declares a color-scheme of its own
+// or opts out with "only light". The developer's choice of 2026-12-17: let it.
+// Brave cannot show the result, so this guards the one thing that blocks it.
 generic(
-  'the footer has the theme switch',
-  `JSON.stringify([...document.querySelectorAll('.theme-toggle')].map((el) => ({
-    inFooter: !!el.closest('.footer'),
-    tag: el.tagName,
-    role: el.getAttribute('role'),
-    checked: el.getAttribute('aria-checked'),
-    label: el.getAttribute('aria-label'),
-    height: el.getBoundingClientRect().height,
-  })))`,
+  'nothing stops Safari darkening the page',
+  `JSON.stringify({
+    root: getComputedStyle(document.documentElement).colorScheme,
+    body: getComputedStyle(document.body).colorScheme,
+    meta: document.querySelector('meta[name="color-scheme"]')?.content ?? null,
+  })`,
   (raw) => {
-    const switches = JSON.parse(raw);
-    if (switches.length !== 1) return `${switches.length} theme switches on the page`;
-    const [found] = switches;
-    if (!found.inFooter) return 'the theme switch is not in the footer';
-    if (found.tag !== 'BUTTON' || found.role !== 'switch') return `the switch is a ${found.tag} with role ${found.role}`;
-    if (found.checked !== 'false') return `aria-checked is ${found.checked} in light`;
-    if (found.label !== 'Tmavý režim') return `the label is ${found.label}`;
-    if (found.height < 44) return `the switch is ${found.height}px tall`;
-    return null;
+    const { root, body, meta } = JSON.parse(raw);
+    if (root !== 'normal' || body !== 'normal') return `color-scheme is ${root} on html and ${body} on body`;
+    return meta === null ? null : `a color-scheme meta tag says ${meta}`;
   },
-);
-
-onPage(
-  '/',
-  'the switch turns the page dark and remembers it, and back',
-  `(async () => {
-    const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-    const toggle = document.querySelector('.theme-toggle');
-    const read = () => ({
-      theme: document.documentElement.dataset.theme ?? null,
-      checked: toggle.getAttribute('aria-checked'),
-      stored: localStorage.getItem('parchant-theme'),
-      meta: document.querySelector('meta[name="theme-color"]').content,
-    });
-    toggle.click();
-    await wait(700);
-    const on = read();
-    toggle.click();
-    await wait(700);
-    return JSON.stringify({ on, off: read() });
-  })()`,
-  (raw) => {
-    const { on, off } = JSON.parse(raw);
-    const expect = (state, theme, checked, stored, meta) =>
-      state.theme === theme && state.checked === checked && state.stored === stored && state.meta === meta;
-    if (!expect(on, 'dark', 'true', 'dark', '#1E1B14')) return `after one tap: ${JSON.stringify(on)}`;
-    if (!expect(off, null, 'false', null, '#FFFFFF')) return `after two taps: ${JSON.stringify(off)}`;
-    return null;
-  },
-);
-
-// Back and forward on iPhone restore the page as it was left, from Safari's
-// page cache, without running the head script again. A theme chosen on the
-// next page has to be picked up then, or going back shows the old one.
-onPage(
-  '/',
-  'a page restored from the back/forward cache takes the stored theme',
-  `(() => {
-    localStorage.setItem('parchant-theme', 'dark');
-    window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }));
-    const restored = {
-      theme: document.documentElement.dataset.theme ?? null,
-      checked: document.querySelector('.theme-toggle').getAttribute('aria-checked'),
-      meta: document.querySelector('meta[name="theme-color"]').content,
-    };
-    localStorage.removeItem('parchant-theme');
-    window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }));
-    const back = document.documentElement.dataset.theme ?? null;
-    return JSON.stringify({ restored, back });
-  })()`,
-  (raw) => {
-    const { restored, back } = JSON.parse(raw);
-    if (restored.theme !== 'dark' || restored.checked !== 'true' || restored.meta !== '#1E1B14') return `after a restore with dark stored: ${JSON.stringify(restored)}`;
-    if (back !== null) return `after a restore with nothing stored the theme is ${back}`;
-    return null;
-  },
-);
-
-// The dark room the photographs open in on /fotky/ stays exactly as in light.
-// Dark text on a light room would pass the contrast check, so the room's own
-// colours are what is asserted.
-darkOnPage(
-  '/fotky/',
-  'dark: the photo room stays dark',
-  `(async () => {
-    document.querySelector('[data-browser-open]').click();
-    await new Promise((resolve) => setTimeout(resolve, 600));
-    const room = document.querySelector('[data-browser]');
-    const style = getComputedStyle(room);
-    return JSON.stringify({ background: style.backgroundColor, color: style.color, contrast: ${contrastExpression("document.querySelector('[data-browser]')")} });
-  })()`,
-  (raw) => {
-    const { background, color, contrast } = JSON.parse(raw);
-    if (!background.startsWith('rgba(30, 27, 20')) return `the room is ${background}`;
-    if (color !== 'rgb(255, 255, 255)') return `the room's text is ${color}`;
-    return verifyContrast(contrast);
-  },
-);
-
-darkOnPage(
-  '/',
-  'dark: the switch shows on',
-  `document.querySelector('.theme-toggle')?.getAttribute('aria-checked') ?? null`,
-  (checked) => (checked === 'true' ? null : `aria-checked is ${checked} on a dark page`),
 );
 
 generic(
@@ -2202,88 +1935,6 @@ try {
       }
     });
   }
-
-  // The dark pass: every route again, with dark already chosen.
-  for (const width of widths) {
-    await withBrowser(async (visit) => {
-      for (const route of EXPECTED_ROUTES) {
-        const url = `http://127.0.0.1:${PORT}${route}`;
-        const pageChecks = [...DARK_CHECKS, ...(DARK_PAGE_CHECKS[route] ?? [])];
-        await visit(url, { width, height: 844, theme: 'dark' }, async (evaluate) => {
-          for (const { name, expression, verify } of pageChecks) {
-            let problem;
-            try {
-              problem = verify(await evaluate(expression));
-            } catch (error) {
-              problem = error.message;
-            }
-            const label = `[${width}px ${route}] ${name}`;
-            console.log(`${problem ? 'FAIL' : 'pass'}  ${label}${problem ? ` — ${problem}` : ''}`);
-            if (problem) failures.push(label);
-          }
-        });
-      }
-    });
-  }
-
-  // The switch where storage is refused (Safari private mode throws on
-  // localStorage): the page still loads, light and without an error, and the
-  // switch still turns this page dark - it just cannot remember it.
-  await withBrowser(async (visit) => {
-    await visit(`http://127.0.0.1:${PORT}/`, { width: 390, height: 844 }, async (evaluate, screenshot, cdp) => {
-      const { identifier } = await cdp('Page.addScriptToEvaluateOnNewDocument', {
-        source: `window.__errors = [];
-          addEventListener('error', (event) => window.__errors.push(event.message));
-          Object.defineProperty(window, 'localStorage', { get() { throw new DOMException('blocked', 'SecurityError'); } });`,
-      });
-      const loaded = new Promise((resolve) => setTimeout(resolve, 1500));
-      await cdp('Page.reload');
-      await loaded;
-      await cdp('Page.removeScriptToEvaluateOnNewDocument', { identifier });
-      const result = await evaluate(`(async () => {
-        const before = document.documentElement.dataset.theme ?? null;
-        document.querySelector('.theme-toggle')?.click();
-        await new Promise((resolve) => setTimeout(resolve, 700));
-        return JSON.stringify({ before, after: document.documentElement.dataset.theme ?? null, errors: window.__errors });
-      })()`);
-      const { before, after, errors } = JSON.parse(result);
-      const problem = before !== null
-        ? `the page loaded with theme ${before}`
-        : errors.length
-          ? `errors: ${errors.join('; ')}`
-          : after !== 'dark'
-            ? `the switch left the theme at ${after}`
-            : null;
-      const label = '[storage blocked /] the page loads light and the switch still works';
-      console.log(`${problem ? 'FAIL' : 'pass'}  ${label}${problem ? ` — ${problem}` : ''}`);
-      if (problem) failures.push(label);
-    });
-  });
-
-  // Under reduced motion the theme changes at once, with no cross-fade.
-  await withBrowser(async (visit) => {
-    await visit(`http://127.0.0.1:${PORT}/`, { width: 390, height: 844, reducedMotion: true }, async (evaluate) => {
-      const result = await evaluate(`(async () => {
-        let transitions = 0;
-        if (document.startViewTransition) {
-          const original = document.startViewTransition.bind(document);
-          document.startViewTransition = (...args) => { transitions += 1; return original(...args); };
-        }
-        document.querySelector('.theme-toggle')?.click();
-        await new Promise((resolve) => setTimeout(resolve, 100));
-        return JSON.stringify({ transitions, theme: document.documentElement.dataset.theme ?? null });
-      })()`);
-      const { transitions, theme } = JSON.parse(result);
-      const problem = theme !== 'dark'
-        ? `the switch left the theme at ${theme}`
-        : transitions
-          ? 'the switch cross-faded under reduced motion'
-          : null;
-      const label = '[reduced-motion /] the theme switches at once';
-      console.log(`${problem ? 'FAIL' : 'pass'}  ${label}${problem ? ` — ${problem}` : ''}`);
-      if (problem) failures.push(label);
-    });
-  });
 
   // The condense transition must be suppressed under prefers-reduced-motion:
   // it snaps instead of animating. Separate visit: media emulation is per-navigation, so this cannot
